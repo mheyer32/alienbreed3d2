@@ -109,7 +109,6 @@ RES_FREEPTR		macro
 				endm
 
 Res_FreeObjects:
-				RES_FREEPTR GLF_DatabasePtr_l
 				RES_FREEPTR Lvl_IntroTextPtr_l
 				RES_FREEPTR Draw_BackdropImagePtr_l
 				move.w	#DRAW_MAX_OBJECTS*4-1,d2
@@ -124,6 +123,17 @@ res_FreeList:
 				RES_FREEPTR (a2)
 				add.w		#4,a2
 				dbf			d2,res_FreeList
+				rts
+
+; Loading and saving of the game link has been split out
+	DCLC Res_InitGameLink
+				move.l	#GLF_DatabaseName_vb,a0
+				jsr		IO_LoadFile
+				move.l	d0,GLF_DatabasePtr_l
+				rts
+
+	DCLC Res_FreeGameLink
+				RES_FREEPTR GLF_DatabasePtr_l
 				rts
 
 ; *****************************************************************************

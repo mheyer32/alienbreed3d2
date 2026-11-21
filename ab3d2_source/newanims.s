@@ -98,6 +98,7 @@ anim_BrightFlicker2_vw: ; soft flicker, like flame
 				dc.w	BRIGHT_ANIM_END
 
 				even
+
 anim_BrightenPoints:
 				tst.b	Anim_LightingEnabled_b
 				bne.s	.dolight

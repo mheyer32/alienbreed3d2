@@ -3,6 +3,8 @@
 extern void game_LoadPreferences(void);
 extern void game_SavePreferences(void);
 
+extern void Res_InitGameLink(void);
+extern void Res_FreeGameLink(void);
 
 /**
  * Startup
@@ -10,6 +12,7 @@ extern void game_SavePreferences(void);
  * Load the mod properties, progress and prefs
  */
 void Game_Init(void) {
+    Res_InitGameLink();
     GMod_Init();
     game_LoadPreferences();
 }
@@ -22,4 +25,5 @@ void Game_Init(void) {
 void Game_Done(void) {
     game_SavePreferences();
     GMod_Done();
+    Res_FreeGameLink();
 }

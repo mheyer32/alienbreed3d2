@@ -47,9 +47,9 @@ Game_Start:
 				move.b	#PLR_SINGLE,Plr_MultiplayerType_b
 				CALLC	Vid_OpenMainScreen
 
-				move.l	#GLF_DatabaseName_vb,a0
-				jsr		IO_LoadFile
-				move.l	d0,GLF_DatabasePtr_l
+;				move.l	#GLF_DatabaseName_vb,a0
+;				jsr		IO_LoadFile
+;				move.l	d0,GLF_DatabasePtr_l
 
 				move.l	#Game_StoryFile_vb,a0
 				jsr		IO_LoadFile

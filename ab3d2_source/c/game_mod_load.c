@@ -4,6 +4,7 @@
 #include <proto/exec.h>
 #include "system.h"
 #include "game.h"
+#include "anim_defs.h"
 
 /**
  * game_mod_load.c
@@ -102,9 +103,9 @@ BOOL gmod_ParseAchievements(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMF
     GMF_ChunkHeader const* rewardChunkPtr = GMF_LocateChunk(GMFDataPtr, IDENT_RWRD);
     GMod_Achievement*      achievementPtr = (GMod_Achievement*)GMF_ChunkData(chunkHeaderPtr);
 
-    int iNumEntries = (chunkHeaderPtr->ch_Length - sizeof(GMF_ChunkHeader)) / sizeof(GMod_Achievement);
+    int numEntries = (chunkHeaderPtr->ch_Length - sizeof(GMF_ChunkHeader)) / sizeof(GMod_Achievement);
 
-    for (int i = 0; i < iNumEntries; ++i) {
+    for (int i = 0; i < numEntries; ++i) {
         achievementPtr->achv_DescriptionPtr = GMF_ResolveString(achievementPtr->achv_DescriptionPtr, GMFDataPtr);
         if (achievementPtr->achv_RewardPtr != NULL) {
 //             dprintf(
@@ -195,6 +196,44 @@ BOOL gmod_ParseAchievements(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMF
     return TRUE;
 }
 
+BOOL gmod_ParseAlienAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMFDataPtr) {
+
+    GMod_AlienAdjustment const* adjustmentPtr = (GMod_AlienAdjustment*)GMF_ChunkData(chunkHeaderPtr);
+    AlienAnimFrame* alienAnimPtr = GLF_GetAlienAnimFrameSet();
+    int numEntries = (chunkHeaderPtr->ch_Length - sizeof(GMF_ChunkHeader)) / sizeof(GMod_AlienAdjustment);
+
+    // Step through the adjustments and update the animation frames accordingly
+    for (int i = 0; i < numEntries; ++i, ++adjustmentPtr) {
+
+        // Get the frame set for the current alien
+        AlienAnimFrame* animPtr = &alienAnimPtr[adjustmentPtr->aadj_AlienID * ALIEN_ANIM_STRIDE];
+
+        // Our scale adjustments are 8.8 fixed point scaling factors
+        for (int j = 0; j < ALIEN_ANIM_STRIDE; ++j, ++animPtr) {
+            int current = animPtr->aaf_ScaledHeight;
+            if (current) {
+                animPtr->aaf_ScaledHeight = 0xFF & ((current * adjustmentPtr->aadj_ScaleHeight) >> 8);
+            }
+            current = animPtr->aaf_ScaledWidth;
+            if (current) {
+                animPtr->aaf_ScaledWidth = 0xFF & ((current * adjustmentPtr->aadj_ScaleWidth) >> 8);
+            }
+
+            // Modify the offsets
+            animPtr->aaf_VerticalOffset   += adjustmentPtr->aadj_VerticalOffset;
+            animPtr->aaf_AuxObjectXOffset += adjustmentPtr->aadj_AuxXOffset;
+            animPtr->aaf_AuxObjectYOffset += adjustmentPtr->aadj_AuxYOffset;
+
+            // TODO bullets
+            //     WORD  aadj_BulletXOffset;
+            //     WORD  aadj_BulletYOffset;
+
+        }
+    }
+    return TRUE;
+}
+
+
 /**********************************************************************************************************************/
 /**
  * Zero terminated list of custom parser functions for specific idents
@@ -202,6 +241,7 @@ BOOL gmod_ParseAchievements(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMF
 static GMF_ParserEntry gmod_Parsers[] = {
     { IDENT_SPAB, gmod_ParseSpecialAmmoBonuses },
     { IDENT_ACHV, gmod_ParseAchievements },
+    { IDENT_AADJ, gmod_ParseAlienAdjustments },
     { 0, NULL },
 };
 

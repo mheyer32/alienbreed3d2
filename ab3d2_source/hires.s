@@ -7868,43 +7868,26 @@ PlayEcho:		dc.w	0 ; accessed as byte
 
 ; // READY PLAYER ONE /////////////////////////////////////////////////////////////////////
 
-*****************************************************************
-*
 				include	"modules/player.s"
-*
-*****************************************************************
-
+				include "modules/gamelink.s"
 
 				align 4
+hitcol:				dc.l	0
 ZonePtr_l:			dc.l	0
 Lvl_WalkLinksPtr_l:	dc.l	0
 Lvl_FlyLinksPtr_l:	dc.l	0
 					dc.l	0
 Vid_CentreX_w:		dc.w	SMALL_WIDTH/2
-		DCLC Vid_RightX_w, dc.w, SMALL_WIDTH
+	DCLC Vid_RightX_w
+					dc.w	SMALL_WIDTH
 
 
-******************************************
-* Link file !*****************************
-******************************************
-GLF_DatabasePtr_l:		dc.l	0
-GLF_DatabaseName_vb:	dc.b	"ab3:includes/test.lnk",0
-
-				align 4
-
-******************************************
-
-hitcol:			dc.l	0
-
-;draw_GameMessageTimer_w:	dc.w	100
 draw_GameMessageTimer_w:	dc.w	400
 
 draw_GameMessageXPos_w:		dc.w	0
-_draw_GameMessagePtr_l::
 draw_GameMessagePtr_l:		dc.l	draw_BlankMessage_vb
 draw_GameMessageEnd_l:		dc.l	draw_EndBlankMessage
 
-_draw_MessageBuffer_vb::
 draw_BlankMessage_vb:
 				;       12345678901234567890123456789012345678901234567890123456789012345678901234567890
 				; dc.b "The Quick Brown Fox Jumped Over The Lazy Dog!                                   "
