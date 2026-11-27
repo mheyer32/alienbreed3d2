@@ -91,19 +91,21 @@ The Alien Adjusment Chunk contains the binary encoded data defined in the  [Alie
 | 4 | **Length** | `uint32` | Size of complete chunk. (Length - 8) / 8 gives record count |
 | - | Record [0] | struct { | |
 | 8 | - Alien ID | `uint16` | Which Alien the adjustment is for |
-| 10 | - ScaleWidth | `uint16` | 8.8 fixed point scale factor |
-| 12 | - ScaleHeight | `uint16` | 8.8 fixed point scale factor |
-| 14 | - VertOffset | `int16` | |
-| 16 | - AuxXOffset | `int16` | |
-| 16 | - AuxYOffset | `int16` | |
-| 18 | - BulletXOffset | `int16` | |
-| 20 | - BulletYOffset | `int16` | |
+| 10 | - Width | `uint16` | |
+| 12 | - Height | `uint16` | |
+| 14 | - VertOffset | `uint16` | |
+| 16 | - AuxXOffset | `uint16` | |
+| 16 | - AuxYOffset | `uint16` | |
+| 18 | - BulletXOffset | `uint16` | |
+| 20 | - BulletYOffset | `uint16` | |
 | - | | } |
 | ... | ... | ... | Structure repeated per defined Alien Adjustment |
 
 **Notes:**
 
-- ScaleWidth and ScaleHeight are stored as 8.8 fixed point multipliers derived from the input percentage.
+- The upper 2 bits of each `uint16` property encode whether the remaining bits describe a Set, Add, or Scale operation.
+- For Set and Add operations, the lower 8 bits define the value to set or add.
+- For Scale operations, the remaining 14 bits are considered a 6.8 fixed point multiplier.
 
 ### Weapon Adjustment
 

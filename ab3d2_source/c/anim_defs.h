@@ -25,7 +25,7 @@ enum {
  *
  * This structure defines the per-frame properties
  */
-typedef struct  {
+typedef struct {
     UBYTE aaf_GraphicFile;
     UBYTE aaf_FrameNumber;
     UBYTE aaf_ScaledWidth;
@@ -43,5 +43,25 @@ typedef struct  {
 #define ALIEN_ANIM_SIZE (ALIEN_ANIM_STRIDE * sizeof(AlienAnimFrame))
 
 extern AlienAnimFrame* GLF_GetAlienAnimFrameSet(void);
+
+/**
+ * ObjectAnimFrame
+ *
+ * This structure defines the per-frame properties
+ */
+typedef struct {
+    UBYTE oaf_GraphicFile;
+    UBYTE oaf_FrameNumber;
+    UBYTE oaf_ScaledWidth;
+    UBYTE oaf_ScaledHeight;
+    BYTE  oaf_VerticalOffset;
+    UBYTE oaf_NextFrameNumber;
+} ASM_ALIGN(sizeof(BYTE)) ObjectAnimFrame;
+
+// TBC
+#define OBJECT_ANIM_STRIDE 20
+
+extern ObjectAnimFrame* GLF_GetObjectDefaultAnimFrameSet(void);
+extern ObjectAnimFrame* GLF_GetObjectActiveAnimFrameSet(void);
 
 #endif // ANIM_DEFS_H

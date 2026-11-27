@@ -146,7 +146,13 @@ The `DefaultGlobals` node is a key-value set, that defines the modification defa
 
 ### AlienAdjustment
 
-The optional `AlienAdjustment` node defines per-alien modifications:
+The optional `AlienAdjustment` node defines per-alien modifications. Values can be modified uising either Set, Add or Scale semantics:
+
+- Set semantics completely replace the original value with the new one.
+- Add semantics adjust the original value by adding the new one.
+- Scale semantics adjust the original value by applying the new one as a scale percentage.
+
+A property can be modified only by one of Set<PropertyName>, Add<PropertyName> or Scale<PropertyName>.
 
 **Structure:**
 
@@ -154,13 +160,13 @@ The optional `AlienAdjustment` node defines per-alien modifications:
     AlienAdjustment: {
         "<alien name>": {
             // All fields are optional but at least one must be specified.
-            ScaleWidth: <#percent>,
-            ScaleHeight: <#percent>,
-            VertOffset: <#offset>,
-            AuxXOffset: <#offset>,
-            AuxYOffset: <#offset>,
-            BulletXOffset: <#offset>,
-            BulletYOffset: <#offset>,
+            <Set|Add|Scale>Width: <#value>,
+            <Set|Add|Scale>Height: <#value>,
+            <Set|Add|Scale>VertOffset: <#value>,
+            <Set|Add|Scale>AuxXOffset: <#value>,
+            <Set|Add|Scale>AuxYOffset: <#value>,
+            <Set|Add|Scale>BulletXOffset: <#value>,
+            <Set|Add|Scale>BulletYOffset: <#value>,
         },
     }
 ```
@@ -171,33 +177,33 @@ If all values are zero, the definition is considered empty and will be discarded
 
 Fields:
 
-- `ScaleWidth`
-    - Applies a scale adjustment to the width of all the animation frames for the alien.
-    - Value is percentage of the original, i.e. 100 is unchanged.
+- All properties modified are byte sized.
 
-- `ScaleHeight`
-    - Applies a scale adjustment to the width of all the animation frames for the alien.
-    - Value is percentage of the original, i.e. 100 is unchanged.
+- `Width`
+    - Applies the adjustment to the width of all the animation frames for the alien.
+
+- `Height`
+    - Applies the adjustment to the height of all the animation frames for the alien.
 
 - `VertOffset`
-    - Applies an absolute adjustment to the vertical offset of all animations frames for the alien.
-    - Value is signed.
+    - Applies the adjustment to the vertical offset of all animations frames for the alien.
+    - Set/Add are signed.
 
 - `AuxXOffset`
-    - Applies an absolute adjustment to the horizontal position of the auxilliary object, if any.
-    - Value is signed.
+    - Applies the adjustment to the horizontal position of the auxilliary object, if any.
+    - Set/Add are signed.
 
 - `AuxYOffset`
-    - Applies an absolute adjustment to the vertical position of the auxilliary object, if any.
-    - Value is signed.
+    - Applies tje adjustment to the vertical position of the auxilliary object, if any.
+    - Set/Add are signed.
 
 - `BulletXOffset`
-    - Applies an absolute adjustment to the horizontal position of the bullet spawn, if any.
-    - Value is signed.
+    - Applies the adjustment to the horizontal position of the bullet spawn, if any.
+    - Set/Add are signed.
 
 - `BulletYOffset`
-    - Applies an absolute adjustment to the vertical position of the bullet spawn, if any.
-    - Value is signed.
+    - Applies the adjustment to the vertical position of the bullet spawn, if any.
+    - Set/Add are signed.
 
 ### DefaultInventoryLimits
 

@@ -168,23 +168,40 @@ typedef struct {
 /**********************************************************************************************************************/
 
 /**
+ * Scale/Adjust/Set Parameter enumeration
+ */
+#define SASPMODE_MUL 0
+#define SASPMODE_ADD 1
+#define SASPMODE_SET 2
+
+/**
  * GMod_AlienAdjustment
  *
  * Defines modifications for alien definition
  *
  * Used in:
  *     - Main Game Modification (initial defaults)
+ *
+ * The adjustment parameters are Scale/Adjust/Set with the enumeration being stored in the upper two bits of the
+ * word. For Add and Set, only the low 8 bits are used. For Scale, the remaining values are considered to be in
+ * 6.8 format.
  */
 typedef struct {
     UWORD aadj_AlienID;
-    UWORD aadj_ScaleWidth;    // 8.8
-    UWORD aadj_ScaleHeight;   // 8.8
-    WORD  aadj_VerticalOffset;
-    WORD  aadj_AuxXOffset;
-    WORD  aadj_AuxYOffset;
-    WORD  aadj_BulletXOffset;
-    WORD  aadj_BulletYOffset;
+    UWORD aadj_ScaleWidth;
+    UWORD aadj_ScaleHeight;
+    UWORD aadj_VerticalOffset;
+    UWORD aadj_AuxXOffset;
+    UWORD aadj_AuxYOffset;
+    UWORD aadj_BulletXOffset;
+    UWORD aadj_BulletYOffset;
 } ASM_ALIGN(sizeof(UWORD)) GMod_AlienAdjustment; // 16 bytes
+
+#define AADJ_MODE_SHIFT 14
+#define AADJ_MODE_MUL  (SASPMODE_MUL << AADJ_MODE_SHIFT)
+#define AADJ_MODE_ADD  (SASPMODE_ADD << AADJ_MODE_SHIFT)
+#define AADJ_MODE_SET  (SASPMODE_SET << AADJ_MODE_SHIFT)
+#define AADJ_MODE_MASK ((SASPMODE_MUL|SASPMODE_ADD|SASPMODE_SET) << AADJ_MODE_SHIFT)
 
 /**********************************************************************************************************************/
 

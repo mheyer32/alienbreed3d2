@@ -196,6 +196,24 @@ BOOL gmod_ParseAchievements(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMF
     return TRUE;
 }
 
+static BYTE applyAlienAdjustmentSASParameter(BYTE source, UWORD param) {
+    switch (param & AADJ_MODE_MASK) {
+
+        // Apply 6.8 scaling.
+        case AADJ_MODE_MUL:
+            return (((WORD)param * (WORD)source) >> 8) & 0xFF;
+
+        case AADJ_MODE_ADD:
+            return (source + param) & 0xFF;
+
+        case AADJ_MODE_SET:
+            return param & 0xFF;
+
+        default:
+            return source;
+    }
+}
+
 BOOL gmod_ParseAlienAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMFDataPtr) {
 
     GMod_AlienAdjustment const* adjustmentPtr = (GMod_AlienAdjustment*)GMF_ChunkData(chunkHeaderPtr);
@@ -208,21 +226,32 @@ BOOL gmod_ParseAlienAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data*
         // Get the frame set for the current alien
         AlienAnimFrame* animPtr = &alienAnimPtr[adjustmentPtr->aadj_AlienID * ALIEN_ANIM_STRIDE];
 
-        // Our scale adjustments are 8.8 fixed point scaling factors
         for (int j = 0; j < ALIEN_ANIM_STRIDE; ++j, ++animPtr) {
-            int current = animPtr->aaf_ScaledHeight;
-            if (current) {
-                animPtr->aaf_ScaledHeight = 0xFF & ((current * adjustmentPtr->aadj_ScaleHeight) >> 8);
-            }
-            current = animPtr->aaf_ScaledWidth;
-            if (current) {
-                animPtr->aaf_ScaledWidth = 0xFF & ((current * adjustmentPtr->aadj_ScaleWidth) >> 8);
-            }
 
-            // Modify the offsets
-            animPtr->aaf_VerticalOffset   += adjustmentPtr->aadj_VerticalOffset;
-            animPtr->aaf_AuxObjectXOffset += adjustmentPtr->aadj_AuxXOffset;
-            animPtr->aaf_AuxObjectYOffset += adjustmentPtr->aadj_AuxYOffset;
+            animPtr->aaf_ScaledWidth = applyAlienAdjustmentSASParameter(
+                animPtr->aaf_ScaledWidth,
+                adjustmentPtr->aadj_ScaleWidth
+            );
+
+            animPtr->aaf_ScaledHeight = applyAlienAdjustmentSASParameter(
+                animPtr->aaf_ScaledHeight,
+                adjustmentPtr->aadj_ScaleHeight
+            );
+
+            animPtr->aaf_VerticalOffset = applyAlienAdjustmentSASParameter(
+                animPtr->aaf_VerticalOffset,
+                adjustmentPtr->aadj_VerticalOffset
+            );
+
+            animPtr->aaf_AuxObjectXOffset = applyAlienAdjustmentSASParameter(
+                animPtr->aaf_AuxObjectXOffset,
+                adjustmentPtr->aadj_AuxXOffset
+            );
+
+            animPtr->aaf_AuxObjectYOffset = applyAlienAdjustmentSASParameter(
+                animPtr->aaf_AuxObjectYOffset,
+                adjustmentPtr->aadj_AuxYOffset
+            );
 
             // TODO bullets
             //     WORD  aadj_BulletXOffset;

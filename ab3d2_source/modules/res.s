@@ -343,19 +343,6 @@ Res_LoadLevelData:
 				move.l	Draw_LevelFloorTexturesPtr_l,Draw_FloorTexturesPtr_l
 
 .done_floor_override:
-				; DEPRECATED
-				;move.l	#MEMF_ANY,IO_MemType_l
-				;move.l	#Lvl_ModPropsFilename_vb,a0
-				;jsr		IO_LoadFileOptional
-
-				; DEPRECATED
-				; TODO - we are removing this once LMod_LoadModificationData is done
-				;move.l  d0,Lvl_ModPropertiesPtr_l
-				;move.l	#MEMF_ANY,IO_MemType_l
-				;move.l  #Lvl_ErrataFilename_vb,a0
-				;jsr     IO_LoadFileOptional
-
-				;move.l  d0,Lvl_ErrataPtr_l
 
 				movem.l d0/d1/a0/a1,-(sp)
 				CALLC	LMod_LoadModificationData
