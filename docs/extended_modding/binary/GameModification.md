@@ -81,16 +81,16 @@ The Special Ammo Bonuses Chunk contains the binary encoded values defined in the
 - The Ammo Type values can only be those defined in the SpecialAmmoTypes list.
 - After loading, the Special Ammo Bonuses Chunk is parsed to update teh Reward Offset to the corresponding in-memory location of the Reward data.
 
-### Alien Adjustment
+### Alien Amimation Adjustment
 
-The Alien Adjusment Chunk contains the binary encoded data defined in the  [Alien Adjustment](../source/GameModification.md#alienajustment) node. If the node is ommited, no Chunk is generated.
+The Alien Animation Adjusment Chunk contains the binary encoded data defined in the  [Alien Animation Adjustment](../source/GameModification.md#alienajustment) node. If the node is ommited, no Chunk is generated.
 
 | Offset In Chunk | Content | Type | Notes |
 | :---- | :---- | :---- | :---- |
 | 0 | **Ident** | `char[4]` | "AADJ" |
 | 4 | **Length** | `uint32` | Size of complete chunk. (Length - 8) / 8 gives record count |
 | - | Record [0] | struct { | |
-| 8 | - Alien ID | `uint16` | Which Alien the adjustment is for |
+| 8 | - Alien ID | `uint16` | Which Alien the animation adjustment is for |
 | 10 | - Width | `uint16` | |
 | 12 | - Height | `uint16` | |
 | 14 | - VertOffset | `uint16` | |
@@ -99,13 +99,36 @@ The Alien Adjusment Chunk contains the binary encoded data defined in the  [Alie
 | 18 | - BulletXOffset | `uint16` | |
 | 20 | - BulletYOffset | `uint16` | |
 | - | | } |
-| ... | ... | ... | Structure repeated per defined Alien Adjustment |
+| ... | ... | ... | Structure repeated per defined Alien Animation Adjustment |
 
 **Notes:**
 
 - The upper 2 bits of each `uint16` property encode whether the remaining bits describe a Set, Add, or Scale operation.
 - For Set and Add operations, the lower 8 bits define the value to set or add.
 - For Scale operations, the remaining 14 bits are considered a 6.8 fixed point multiplier.
+
+### Object Amimation Adjustment
+
+The Object Animation Adjusment Chunk contains the binary encoded data defined in the  [Object Animation Adjustment](../source/GameModification.md#objectajustment) node. If the node is ommited, no Chunk is generated.
+
+| Offset In Chunk | Content | Type | Notes |
+| :---- | :---- | :---- | :---- |
+| 0 | **Ident** | `char[4]` | "OADJ" |
+| 4 | **Length** | `uint32` | Size of complete chunk. (Length - 8) / 12 gives record count |
+| - | Record [0] | struct { | |
+| 8 | - Object ID | `uint16` | Which Object the animation adjustment is for |
+| 10 | - Width | `uint16` | |
+| 12 | - Height | `uint16` | |
+| 14 | - VertOffset | `uint16` | |
+| 16 | - FrameMask | `uint32` | |
+| - | | } |
+| ... | ... | ... | Structure repeated per defined Object Animation Adjustment |
+
+**Notes:**
+
+- The upper 2 bits of the Width, Height and VerticalOffset properties encode whether the remaining bits describe a Set, Add, or Scale operation.
+- The most significant bit of the FrameMask specifies whether or not the default (0) or active (1) animation cycle is modified.
+- The lower 20 bits of the FrameMask define which frames within the animation cycle the adjustment applies to.
 
 ### Weapon Adjustment
 

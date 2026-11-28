@@ -144,9 +144,9 @@ The `DefaultGlobals` node is a key-value set, that defines the modification defa
     }
 ```
 
-### AlienAdjustment
+### AlienAnimAdjustment
 
-The optional `AlienAdjustment` node defines per-alien modifications. Values can be modified uising either Set, Add or Scale semantics:
+The optional `AlienAnimAdjustment` node defines per-alien animation modifications. Some values can be modified uising either Set, Add or Scale semantics:
 
 - Set semantics completely replace the original value with the new one.
 - Add semantics adjust the original value by adding the new one.
@@ -157,7 +157,7 @@ A property can be modified only by one of Set<PropertyName>, Add<PropertyName> o
 **Structure:**
 
 ```
-    AlienAdjustment: {
+    AlienAnimAdjustment: {
         "<alien name>": {
             // All fields are optional but at least one must be specified.
             <Set|Add|Scale>Width: <#value>,
@@ -177,7 +177,7 @@ If all values are zero, the definition is considered empty and will be discarded
 
 Fields:
 
-- All properties modified are byte sized.
+- All adjustment properties modified are byte sized.
 
 - `Width`
     - Applies the adjustment to the width of all the animation frames for the alien.
@@ -203,6 +203,59 @@ Fields:
 
 - `BulletYOffset`
     - Applies the adjustment to the vertical position of the bullet spawn, if any.
+    - Set/Add are signed.
+
+### ObjectAnimAdjustment
+
+The optional `ObjectAnimAdjustment` node defines per-object animation modifications. Some values can be modified uising either Set, Add or Scale semantics:
+
+- Set semantics completely replace the original value with the new one.
+- Add semantics adjust the original value by adding the new one.
+- Scale semantics adjust the original value by applying the new one as a scale percentage.
+
+A property can be modified only by one of Set<PropertyName>, Add<PropertyName> or Scale<PropertyName>.
+
+Unlike Alien animations, Object animations can contain multiple definitions for different visible entities on screen that share different animation frames in a set. It is therefore necessary to specify which frames the adjustment applies to. Consequently there is a one to many relationship of object type to adjustment.
+
+**Structure:**
+
+```
+    ObjectAnimAdjustment: {
+        "<object name>": [
+            {
+                Frames: [<#index>, <#index>, ...],
+                Cycle: "<Default|Active>",
+                <Set|Add|Scale>Width: <#value>,
+                <Set|Add|Scale>Height: <#value>,
+                <Set|Add|Scale>VertOffset: <#value>,
+            },
+        ],
+    }
+```
+
+**Notes:**
+
+If all values are zero, the definition is considered empty and will be discarded.
+
+Fields:
+
+- All adjustment properties modified are byte sized.
+
+- `Frames`
+    - Specifies the frame indexes (0-19) the adjustment applies to.
+    - Ommitting this field causes the adjustment to be applied to all frames.
+
+- `Cycle`
+    - Specifies which animation cycle the adjustment applies to, either `Default` or `Active`.
+
+- `Width`
+    - Applies the adjustment to the width of all the animation frames for the object.
+
+- `Height`
+    - Applies the adjustment to the height of all the animation frames for the object.
+
+- `VertOffset`
+    - Applies the adjustment to the vertical offset of all animations frames for the object.
     - Set/Add are signed.
 
 ### DefaultInventoryLimits
