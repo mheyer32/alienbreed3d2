@@ -214,11 +214,11 @@ static BYTE applyAlienAdjustmentSASParameter(BYTE source, UWORD param) {
     }
 }
 
-BOOL gmod_ParseAlienAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMFDataPtr) {
+BOOL gmod_ParseAlienAnimAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMFDataPtr) {
 
-    GMod_AlienAdjustment const* adjustmentPtr = (GMod_AlienAdjustment*)GMF_ChunkData(chunkHeaderPtr);
+    GMod_AlienAnimAdjustment const* adjustmentPtr = (GMod_AlienAnimAdjustment*)GMF_ChunkData(chunkHeaderPtr);
     AlienAnimFrame* alienAnimPtr = GLF_GetAlienAnimFrameSet();
-    int numEntries = (chunkHeaderPtr->ch_Length - sizeof(GMF_ChunkHeader)) / sizeof(GMod_AlienAdjustment);
+    int numEntries = (chunkHeaderPtr->ch_Length - sizeof(GMF_ChunkHeader)) / sizeof(GMod_AlienAnimAdjustment);
 
     // Step through the adjustments and update the animation frames accordingly
     for (int i = 0; i < numEntries; ++i, ++adjustmentPtr) {
@@ -230,12 +230,12 @@ BOOL gmod_ParseAlienAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data*
 
             animPtr->aaf_ScaledWidth = applyAlienAdjustmentSASParameter(
                 animPtr->aaf_ScaledWidth,
-                adjustmentPtr->aadj_ScaleWidth
+                adjustmentPtr->aadj_Width
             );
 
             animPtr->aaf_ScaledHeight = applyAlienAdjustmentSASParameter(
                 animPtr->aaf_ScaledHeight,
-                adjustmentPtr->aadj_ScaleHeight
+                adjustmentPtr->aadj_Height
             );
 
             animPtr->aaf_VerticalOffset = applyAlienAdjustmentSASParameter(
@@ -262,6 +262,14 @@ BOOL gmod_ParseAlienAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data*
     return TRUE;
 }
 
+BOOL gmod_ParseObjectAnimAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMFDataPtr) {
+    dprintf(
+        "gmod_ParseObjectAnimAdjustments(%p, %p)\n",
+        chunkHeaderPtr,
+        GMFDataPtr
+    );
+    return TRUE;
+}
 
 /**********************************************************************************************************************/
 /**
@@ -270,7 +278,8 @@ BOOL gmod_ParseAlienAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data*
 static GMF_ParserEntry gmod_Parsers[] = {
     { IDENT_SPAB, gmod_ParseSpecialAmmoBonuses },
     { IDENT_ACHV, gmod_ParseAchievements },
-    { IDENT_AADJ, gmod_ParseAlienAdjustments },
+    { IDENT_AADJ, gmod_ParseAlienAnimAdjustments },
+    { IDENT_OADJ, gmod_ParseObjectAnimAdjustments },
     { 0, NULL },
 };
 

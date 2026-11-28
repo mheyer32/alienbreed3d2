@@ -27,7 +27,8 @@ typedef InventoryConsumables GMod_InventoryLimits;
  * Additional Chunk Idents
  */
 enum {
-    IDENT_AADJ = 0x4141444A,    // Alien Adjustments (used in: GMOD)
+    IDENT_AADJ = 0x4141444A,    // Alien Animation Adjustments (used in: GMOD)
+    IDENT_OADJ = 0x4F41444A,    // Object Animation Adjustments (used in: GMOD)
     IDENT_INVL = 0x494E564C,    // Inventory Limits (used in: GMOD, GPRG)
     IDENT_WADJ = 0x5741444A,    // Weapon Adjustments (used in: GMOD, GPRG)
     IDENT_SPAB = 0x53504142,    // Special Ammo Bonuses (used in: GMOD)
@@ -174,10 +175,17 @@ typedef struct {
 #define SASPMODE_ADD 1
 #define SASPMODE_SET 2
 
+#define AADJ_MODE_SHIFT 14
+#define AADJ_MODE_MUL  (SASPMODE_MUL << AADJ_MODE_SHIFT)
+#define AADJ_MODE_ADD  (SASPMODE_ADD << AADJ_MODE_SHIFT)
+#define AADJ_MODE_SET  (SASPMODE_SET << AADJ_MODE_SHIFT)
+#define AADJ_MODE_MASK ((SASPMODE_MUL|SASPMODE_ADD|SASPMODE_SET) << AADJ_MODE_SHIFT)
+
+
 /**
- * GMod_AlienAdjustment
+ * GMod_AlienAnimAdjustment
  *
- * Defines modifications for alien definition
+ * Defines modifications for alien amimation definition
  *
  * Used in:
  *     - Main Game Modification (initial defaults)
@@ -188,20 +196,37 @@ typedef struct {
  */
 typedef struct {
     UWORD aadj_AlienID;
-    UWORD aadj_ScaleWidth;
-    UWORD aadj_ScaleHeight;
+    UWORD aadj_Width;
+    UWORD aadj_Height;
     UWORD aadj_VerticalOffset;
     UWORD aadj_AuxXOffset;
     UWORD aadj_AuxYOffset;
     UWORD aadj_BulletXOffset;
     UWORD aadj_BulletYOffset;
-} ASM_ALIGN(sizeof(UWORD)) GMod_AlienAdjustment; // 16 bytes
+} ASM_ALIGN(sizeof(UWORD)) GMod_AlienAnimAdjustment; // 16 bytes
 
-#define AADJ_MODE_SHIFT 14
-#define AADJ_MODE_MUL  (SASPMODE_MUL << AADJ_MODE_SHIFT)
-#define AADJ_MODE_ADD  (SASPMODE_ADD << AADJ_MODE_SHIFT)
-#define AADJ_MODE_SET  (SASPMODE_SET << AADJ_MODE_SHIFT)
-#define AADJ_MODE_MASK ((SASPMODE_MUL|SASPMODE_ADD|SASPMODE_SET) << AADJ_MODE_SHIFT)
+/**
+ * GMod_ObjectAnimAdjustment
+ *
+ * Defines modifications for object animation definition
+ *
+ * Used in:
+ *     - Main Game Modification (initial defaults)
+ *
+ * The adjustment parameters are Scale/Adjust/Set with the enumeration being stored in the upper two bits of the
+ * word. For Add and Set, only the low 8 bits are used. For Scale, the remaining values are considered to be in
+ * 6.8 format.
+ */
+typedef struct {
+    UWORD oadj_ObjectID;
+    UWORD oadj_Width;
+    UWORD oadj_Height;
+    UWORD oadj_VerticalOffset;
+    ULONG oadj_FrameMask; // Bitmask of frames the adjustment applies to.
+} ASM_ALIGN(sizeof(UWORD)) GMod_ObjectAnimAdjustment; // 12 bytes
+
+#define OADJ_CYCLE (1<<31)
+#define OADJ_FRAME_MASK 0xFFFFF
 
 /**********************************************************************************************************************/
 
