@@ -196,7 +196,7 @@ BOOL gmod_ParseAchievements(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMF
     return TRUE;
 }
 
-static BYTE applyAlienAdjustmentSASParameter(BYTE source, UWORD param) {
+static BYTE applyAdjustmentSASParameter(BYTE source, UWORD param) {
     switch (param & AADJ_MODE_MASK) {
 
         // Apply 6.8 scaling.
@@ -228,27 +228,27 @@ BOOL gmod_ParseAlienAnimAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_D
 
         for (int j = 0; j < ALIEN_ANIM_STRIDE; ++j, ++animPtr) {
 
-            animPtr->aaf_ScaledWidth = applyAlienAdjustmentSASParameter(
+            animPtr->aaf_ScaledWidth = applyAdjustmentSASParameter(
                 animPtr->aaf_ScaledWidth,
                 adjustmentPtr->aadj_Width
             );
 
-            animPtr->aaf_ScaledHeight = applyAlienAdjustmentSASParameter(
+            animPtr->aaf_ScaledHeight = applyAdjustmentSASParameter(
                 animPtr->aaf_ScaledHeight,
                 adjustmentPtr->aadj_Height
             );
 
-            animPtr->aaf_VerticalOffset = applyAlienAdjustmentSASParameter(
+            animPtr->aaf_VerticalOffset = applyAdjustmentSASParameter(
                 animPtr->aaf_VerticalOffset,
                 adjustmentPtr->aadj_VerticalOffset
             );
 
-            animPtr->aaf_AuxObjectXOffset = applyAlienAdjustmentSASParameter(
+            animPtr->aaf_AuxObjectXOffset = applyAdjustmentSASParameter(
                 animPtr->aaf_AuxObjectXOffset,
                 adjustmentPtr->aadj_AuxXOffset
             );
 
-            animPtr->aaf_AuxObjectYOffset = applyAlienAdjustmentSASParameter(
+            animPtr->aaf_AuxObjectYOffset = applyAdjustmentSASParameter(
                 animPtr->aaf_AuxObjectYOffset,
                 adjustmentPtr->aadj_AuxYOffset
             );
@@ -268,6 +268,50 @@ BOOL gmod_ParseObjectAnimAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_
         chunkHeaderPtr,
         GMFDataPtr
     );
+
+    ObjectAnimFrame* defAnimPtr = GLF_GetObjectDefaultAnimFrameSet();
+    ObjectAnimFrame* actAnimPtr = GLF_GetObjectActiveAnimFrameSet();
+
+    GMod_ObjectAnimAdjustment const* adjustmentPtr = (GMod_ObjectAnimAdjustment*)GMF_ChunkData(chunkHeaderPtr);
+    int numEntries = (chunkHeaderPtr->ch_Length - sizeof(GMF_ChunkHeader)) / sizeof(GMod_ObjectAnimAdjustment);
+
+    for (int i = 0; i < numEntries; ++i, ++adjustmentPtr) {
+
+        // Top bit of the frame mask defines whether or not we are in the active or default frame set
+        ObjectAnimFrame* animFramePtr = &(
+            adjustmentPtr->oadj_FrameMask & OADJ_CYCLE ?
+            actAnimPtr : defAnimPtr
+        )[adjustmentPtr->oadj_ObjectID * OBJECT_ANIM_STRIDE];
+
+//         dprintf(
+//             "Object ID: %d\n"
+//             "FrameMask: 0x%08X\n",
+//             (int)adjustmentPtr->oadj_ObjectID,
+//             adjustmentPtr->oadj_FrameMask
+//         );
+
+        for (int frameBit = 1; frameBit < OADJ_FRAME_MASK; frameBit <<= 1, ++animFramePtr) {
+            if (adjustmentPtr->oadj_FrameMask & frameBit) {
+                //dprintf("Frame %p [%d]\n", animFramePtr, (int)animFramePtr->oaf_FrameNumber);
+
+                animFramePtr->oaf_ScaledWidth = applyAdjustmentSASParameter(
+                    animFramePtr->oaf_ScaledWidth,
+                    adjustmentPtr->oadj_Width
+                );
+
+                animFramePtr->oaf_ScaledHeight = applyAdjustmentSASParameter(
+                    animFramePtr->oaf_ScaledHeight,
+                    adjustmentPtr->oadj_Height
+                );
+
+                animFramePtr->oaf_VerticalOffset = applyAdjustmentSASParameter(
+                    animFramePtr->oaf_VerticalOffset,
+                    adjustmentPtr->oadj_VerticalOffset
+                );
+            }
+        }
+
+    }
     return TRUE;
 }
 

@@ -60,6 +60,7 @@ typedef struct {
 
 // TBC
 #define OBJECT_ANIM_STRIDE 20
+#define OBJECT_ANIM_SIZE (OBJECT_ANIM_STRIDE * sizeof(ObjectAnimFrame));
 
 extern ObjectAnimFrame* GLF_GetObjectDefaultAnimFrameSet(void);
 extern ObjectAnimFrame* GLF_GetObjectActiveAnimFrameSet(void);
