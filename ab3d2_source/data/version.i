@@ -3,18 +3,18 @@
 
 		IFD OPT060
 
-		dc.b	0,"$VER: tkg 1.5 (28.11.2026) 68060 development build #9, commit:844e0f7",0
+		dc.b	0,"$VER: tkg 1.5 (29.11.2026) 68060 development build #11, commit:c7ce0e0",0
 
 		ENDC
 		IFD OPT040
 
-		dc.b	0,"$VER: tkg 1.5 (28.11.2026) 68040 development build #9, commit:844e0f7",0
+		dc.b	0,"$VER: tkg 1.5 (29.11.2026) 68040 development build #11, commit:c7ce0e0",0
 
 		ENDC
 		IFND OPT060
 			IFND OPT040
 
-		dc.b	0,"$VER: tkg 1.5 (28.11.2026) 68030+ development build #9, commit:844e0f7",0
+		dc.b	0,"$VER: tkg 1.5 (29.11.2026) 68030+ development build #11, commit:c7ce0e0",0
 
 			ENDC
 		ENDC
@@ -23,18 +23,18 @@
 
 		IFD OPT060
 
-		dc.b	0,"$VER: tkg 1.5 (28.11.2026) 68060 build #9, commit:844e0f7",0
+		dc.b	0,"$VER: tkg 1.5 (29.11.2026) 68060 build #11, commit:c7ce0e0",0
 
 		ENDC
 		IFD OPT040
 
-		dc.b	0,"$VER: tkg 1.5 (28.11.2026) 68040 build #9, commit:844e0f7",0
+		dc.b	0,"$VER: tkg 1.5 (29.11.2026) 68040 build #11, commit:c7ce0e0",0
 
 		ENDC
 		IFND OPT060
 			IFND OPT040
 
-		dc.b	0,"$VER: tkg 1.5 (28.11.2026) 68030+ build #9, commit:844e0f7",0
+		dc.b	0,"$VER: tkg 1.5 (29.11.2026) 68030+ build #11, commit:c7ce0e0",0
 
 			ENDC
 		ENDC
