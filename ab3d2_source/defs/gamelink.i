@@ -62,7 +62,7 @@ GLFT_BUL_NAME_LENGTH EQU 20
 		UWORD  GLFT_Player1Graphic_w
 		UWORD  GLFT_Player2Graphic_w
 		STRUCT GLFT_FloorData_l,(16*4) ; MSW is damage, LSW is sound effect
-		STRUCT GLFT_AlienShootDefs_l,(NUM_ALIEN_DEFS*ShootT_SizeOf_l) ; THIS IS WRONG - 32-bit X/Y bullet offsets
+		STRUCT GLFT_AlienShootDefs_l,(NUM_ALIEN_DEFS*AShotT_SizeOf_l) ;
 		STRUCT GLFT_AmbientSFX_l,(16*2)
 		STRUCT GLFT_LevelMusic_l,(NUM_LEVELS*64)
 		STRUCT GLFT_EchoTable_l,(60)

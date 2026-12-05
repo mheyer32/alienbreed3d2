@@ -23,3 +23,8 @@
 		UWORD AlienT_SplatType_w			; 38, 2 - either the projectile class, or spanwed alien class
 		UWORD AlienT_Auxilliary_w			; 40, 2
 		LABEL AlienT_SizeOf_l				; 42
+
+	STRUCTURE AShotT,0
+		UWORD AShotT_YOffset_l				;  0, 4
+		UWORD AShotT_XOffset_l				;  4, 4
+		LABEL AShotT_SizeOf_l				;  8

@@ -8,6 +8,13 @@
 				add.l	#GLFT_AlienDefs_l,d0
 				rts
 
+; Return the address of the alien definitions
+	DCLC GLF_GetAlienShotDefs
+				move.l	GLF_DatabasePtr_l,d0
+				add.l	#GLFT_AlienShootDefs_l,d0
+				rts
+
+
 ; Returns the address of the alien animation frames
 	DCLC GLF_GetAlienAnimFrameSet
 				move.l	GLF_DatabasePtr_l,d0

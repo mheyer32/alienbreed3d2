@@ -4,6 +4,7 @@
 #include <proto/exec.h>
 #include "system.h"
 #include "game.h"
+#include "alien_defs.h"
 #include "anim_defs.h"
 
 /**
@@ -198,7 +199,6 @@ BOOL gmod_ParseAchievements(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMF
 
 static BYTE applyAdjustmentSASParameter(BYTE source, UWORD param) {
     switch (param & AADJ_MODE_MASK) {
-
         // Apply 6.8 scaling.
         case AADJ_MODE_MUL:
             return (((WORD)param * (WORD)source) >> 8) & 0xFF;
@@ -214,10 +214,30 @@ static BYTE applyAdjustmentSASParameter(BYTE source, UWORD param) {
     }
 }
 
+static LONG applyAdjustmentSASParameterToLong(LONG source, UWORD param) {
+    switch (param & AADJ_MODE_MASK) {
+        // Apply 6.8 scaling.
+        case AADJ_MODE_MUL:
+            return ((LONG)param * source) >> 8;
+
+        case AADJ_MODE_ADD: {
+            return source + (LONG)((BYTE)(param & 0xFF));
+        }
+
+        case AADJ_MODE_SET:
+            return (LONG)((BYTE)(param & 0xFF));
+
+        default:
+            return source;
+    }
+    return source;
+}
+
 BOOL gmod_ParseAlienAnimAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMFDataPtr) {
 
     GMod_AlienAnimAdjustment const* adjustmentPtr = (GMod_AlienAnimAdjustment*)GMF_ChunkData(chunkHeaderPtr);
     AlienAnimFrame* alienAnimPtr = GLF_GetAlienAnimFrameSet();
+    AlienShot*      alienShotPtr = GLF_GetAlienShotDefs();
     int numEntries = (chunkHeaderPtr->ch_Length - sizeof(GMF_ChunkHeader)) / sizeof(GMod_AlienAnimAdjustment);
 
     // Step through the adjustments and update the animation frames accordingly
@@ -225,7 +245,21 @@ BOOL gmod_ParseAlienAnimAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_D
 
         // Get the frame set for the current alien
         AlienAnimFrame* animPtr = &alienAnimPtr[adjustmentPtr->aadj_AlienID * ALIEN_ANIM_STRIDE];
-
+/*
+        if (adjustmentPtr->aadj_BulletXOffset & AADJ_PARAM_MASK_14) {
+            alienShotPtr[adjustmentPtr->aadj_AlienID].as_XOffset = applyAdjustmentSASParameterToLong(
+                alienShotPtr[adjustmentPtr->aadj_AlienID].as_XOffset,
+                adjustmentPtr->aadj_BulletXOffset
+            );
+        }
+        if (adjustmentPtr->aadj_BulletYOffset & AADJ_PARAM_MASK_14) {
+            dprintf("Adjust AlienShot.as_YOffset for Alien %d\n", (int)adjustmentPtr->aadj_AlienID);
+            alienShotPtr[adjustmentPtr->aadj_AlienID].as_YOffset = applyAdjustmentSASParameterToLong(
+                alienShotPtr[adjustmentPtr->aadj_AlienID].as_YOffset,
+                adjustmentPtr->aadj_BulletYOffset
+            );
+        }
+*/
         for (int j = 0; j < ALIEN_ANIM_STRIDE; ++j, ++animPtr) {
 
             animPtr->aaf_ScaledWidth = applyAdjustmentSASParameter(
@@ -252,10 +286,6 @@ BOOL gmod_ParseAlienAnimAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_D
                 animPtr->aaf_AuxObjectYOffset,
                 adjustmentPtr->aadj_AuxYOffset
             );
-
-            // TODO bullets
-            //     WORD  aadj_BulletXOffset;
-            //     WORD  aadj_BulletYOffset;
 
         }
     }
@@ -322,8 +352,8 @@ BOOL gmod_ParseObjectAnimAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_
 static GMF_ParserEntry gmod_Parsers[] = {
     { IDENT_SPAB, gmod_ParseSpecialAmmoBonuses },
     { IDENT_ACHV, gmod_ParseAchievements },
-    { IDENT_AADJ, gmod_ParseAlienAnimAdjustments },
-    { IDENT_OADJ, gmod_ParseObjectAnimAdjustments },
+    //{ IDENT_AADJ, gmod_ParseAlienAnimAdjustments },
+    //{ IDENT_OADJ, gmod_ParseObjectAnimAdjustments },
     { 0, NULL },
 };
 
