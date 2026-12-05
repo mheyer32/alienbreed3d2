@@ -2340,7 +2340,7 @@ usegour:
 				bsr		draw_PutInLinesGouraud
 
 dontusegour:
-				move.w	#SCREEN_WIDTH,linedir
+				move.w	#SCREEN_WIDTH,draw_ScanlineStep_w
 				move.l	Vid_FastBufferPtr_l,a6
 				tst.b	drawit(pc)
 				beq		polybehind
