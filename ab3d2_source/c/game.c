@@ -1,10 +1,16 @@
 #include "game.h"
 #include "game_mod.h"
+#include "devmode.h"
+
 extern void game_LoadPreferences(void);
 extern void game_SavePreferences(void);
 
 extern void Res_InitGameLink(void);
 extern void Res_FreeGameLink(void);
+
+extern void* GLF_DatabasePtr_l;
+
+//#include <stdio.h>
 
 /**
  * Startup
@@ -15,6 +21,15 @@ void Game_Init(void) {
     Res_InitGameLink();
     GMod_Init();
     game_LoadPreferences();
+
+//     dprintf("Gamelink loaded at %p\n", GLF_DatabasePtr_l);
+//
+//     FILE *dump = fopen("T:patched_test.lnk", "wb");
+//     if (dump) {
+//         fwrite(GLF_DatabasePtr_l, 1, 86268, dump);
+//         fclose(dump);
+//         dprintf("Saved patched link file data\n");
+//     }
 }
 
 /**

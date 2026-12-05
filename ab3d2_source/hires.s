@@ -7869,7 +7869,6 @@ PlayEcho:		dc.w	0 ; accessed as byte
 ; // READY PLAYER ONE /////////////////////////////////////////////////////////////////////
 
 				include	"modules/player.s"
-				include "modules/gamelink.s"
 
 				align 4
 hitcol:				dc.l	0
@@ -7881,7 +7880,10 @@ Vid_CentreX_w:		dc.w	SMALL_WIDTH/2
 	DCLC Vid_RightX_w
 					dc.w	SMALL_WIDTH
 
+				include "modules/gamelink.s"
 
+
+				align 4
 draw_GameMessageTimer_w:	dc.w	400
 
 draw_GameMessageXPos_w:		dc.w	0
