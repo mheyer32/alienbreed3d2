@@ -1,4 +1,29 @@
+* floor polygon
 
+numsidestd:		dc.w	0
+bottomline:		dc.w	0
+
+checkforwater:
+				tst.b	draw_UseWater_b
+				beq.s	.notwater
+
+				move.l	ZonePtr_l,a1
+				move.w	(a1),d7
+				cmp.w	Draw_CurrentZone_w,d7
+				bne.s	.notwater
+
+				move.b	#$f,fillscrnwater
+
+.notwater:
+				move.w	(a0)+,d6				; # sides-1
+;				add.w	d6,d6
+;				add.w	d6,a0					; a0 + (sides-1)*2
+;				add.w	#4+6,a0					; a0 + (sides-1)*2 + 10
+				lea		10(a0,d6.w*2),a0
+nofloor:
+				rts
+
+CLRNOFLOOR:		dc.w	0
 
 Draw_Flats:
 ; a5
@@ -19,6 +44,7 @@ Draw_Flats:
 
 				cmp.l	Draw_TopOfRoom_l,d7
 				blt		checkforwater			;
+
 				cmp.l	Draw_BottomOfRoom_l,d7
 				bgt.s	dontdrawreturn
 
