@@ -23,3 +23,9 @@
 		UWORD AlienT_SplatType_w			; 38, 2 - either the projectile class, or spanwed alien class
 		UWORD AlienT_Auxilliary_w			; 40, 2
 		LABEL AlienT_SizeOf_l				; 42
+
+    ; Origin offsets for visible alien projectiles
+	STRUCTURE AShotT,0
+		LONG AShotT_YOffset_l				;  0, 4
+		LONG AShotT_XOffset_l				;  4, 4
+		LABEL AShotT_SizeOf_l				;  8

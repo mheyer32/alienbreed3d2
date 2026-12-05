@@ -10,10 +10,13 @@
 			dc.b "ab3:progress.tkgd",0
 
 	DCLC	game_PreferencesFile
-			dc.b	"ab3:prefs.cfg",0
+			dc.b "ab3:prefs.cfg",0
 
 Game_SavedGamesName_vb:
 			dc.b "ab3:boot.dat",0
+
+GLF_DatabaseName_vb:
+			dc.b "ab3:includes/test.lnk",0
 
 game_Version_vb:
 			include "data/version.i"

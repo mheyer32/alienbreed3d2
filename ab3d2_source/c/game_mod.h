@@ -27,14 +27,49 @@ typedef InventoryConsumables GMod_InventoryLimits;
  * Additional Chunk Idents
  */
 enum {
+    IDENT_AADJ = 0x4141444A,    // Alien Animation Adjustments (used in: GMOD)
+    IDENT_OADJ = 0x4F41444A,    // Object Animation Adjustments (used in: GMOD)
     IDENT_INVL = 0x494E564C,    // Inventory Limits (used in: GMOD, GPRG)
-    IDENT_WADJ = 0x5741444A,    // Weapon adjustments (used in: GMOD, GPRG)
+    IDENT_WADJ = 0x5741444A,    // Weapon Adjustments (used in: GMOD, GPRG)
     IDENT_SPAB = 0x53504142,    // Special Ammo Bonuses (used in: GMOD)
     IDENT_RWRD = 0x52575244,    // Rewards (used in: GMOD)
     IDENT_ACHV = 0x41434856,    // Achievements (used in: GMOD)
     IDENT_CTRS = 0x43545253,    // Counters (used in: GPRG)
     IDENT_UNLK = 0x554E4C4B,    // Unlocked (used in: GPRG)
+    IDENT_GBDF = 0x47424446,    // Default Globals (used in: GMOD)
 };
+
+/**********************************************************************************************************************/
+
+/**
+ * GMod_HashKeyValue
+ *
+ * Defines a key value pair in which the key has been converted into a hash.
+ *
+ * Used in:
+ *     - Main Game Modification (Default Globals)
+ */
+typedef struct {
+    ULONG hkv_Hash; // FNV1A
+    union {
+        // Interpretation depends on what the key is.
+        ULONG hkv_Value;
+        char const* hkv_String;
+    };
+} ASM_ALIGN(sizeof(ULONG)) GMod_HashKeyValue; // 8 bytes
+
+enum {
+    HASH_PLR_STAND_HEIGHT    = 0xA0FCEE75, // Player.StandHeight
+    HASH_PLR_CROUCH_HEIGHT   = 0xDEE5770B, // Player.CrouchHeight
+    HASH_PHY_BASE_GRAV_ACCEL = 0x2DEEE9B9, // Physics.BaseGravityAcceleration
+    HASH_PHY_BASE_AIR_RESIST = 0xB7904D2A, // Physics.BaseAirResistance
+    HASH_PHY_BASE_WTR_RESIST = 0x4A7DB331, // Physics.BaseWaterResistance
+};
+
+/**
+ * Attempts to process the GMod_HashKeyValue by matching the key against a set of handler callbacks.
+ */
+extern void Gmod_ProcessGlobalHKV(GMod_HashKeyValue const * pHKVEntry);
 
 /**********************************************************************************************************************/
 
@@ -130,6 +165,68 @@ typedef struct {
 
     } achv_Param;
 } ASM_ALIGN(sizeof(ULONG)) GMod_Achievement; // 32 bytes
+
+/**********************************************************************************************************************/
+
+/**
+ * Scale/Adjust/Set Parameter enumeration
+ */
+#define SASPMODE_MUL 0
+#define SASPMODE_ADD 1
+#define SASPMODE_SET 2
+
+#define AADJ_MODE_SHIFT 14
+#define AADJ_MODE_MUL  (SASPMODE_MUL << AADJ_MODE_SHIFT)
+#define AADJ_MODE_ADD  (SASPMODE_ADD << AADJ_MODE_SHIFT)
+#define AADJ_MODE_SET  (SASPMODE_SET << AADJ_MODE_SHIFT)
+#define AADJ_MODE_MASK ((SASPMODE_MUL|SASPMODE_ADD|SASPMODE_SET) << AADJ_MODE_SHIFT)
+#define AADJ_PARAM_MASK_14 ((1 << AADJ_MODE_SHIFT) - 1)
+
+/**
+ * GMod_AlienAnimAdjustment
+ *
+ * Defines modifications for alien amimation definition
+ *
+ * Used in:
+ *     - Main Game Modification (initial defaults)
+ *
+ * The adjustment parameters are Scale/Adjust/Set with the enumeration being stored in the upper two bits of the
+ * word. For Add and Set, only the low 8 bits are used. For Scale, the remaining values are considered to be in
+ * 6.8 format.
+ */
+typedef struct {
+    UWORD aadj_AlienID;
+    UWORD aadj_Width;
+    UWORD aadj_Height;
+    UWORD aadj_VerticalOffset;
+    UWORD aadj_AuxXOffset;
+    UWORD aadj_AuxYOffset;
+    UWORD aadj_BulletXOffset;
+    UWORD aadj_BulletYOffset;
+} ASM_ALIGN(sizeof(UWORD)) GMod_AlienAnimAdjustment; // 16 bytes
+
+/**
+ * GMod_ObjectAnimAdjustment
+ *
+ * Defines modifications for object animation definition
+ *
+ * Used in:
+ *     - Main Game Modification (initial defaults)
+ *
+ * The adjustment parameters are Scale/Adjust/Set with the enumeration being stored in the upper two bits of the
+ * word. For Add and Set, only the low 8 bits are used. For Scale, the remaining values are considered to be in
+ * 6.8 format.
+ */
+typedef struct {
+    UWORD oadj_ObjectID;
+    UWORD oadj_Width;
+    UWORD oadj_Height;
+    UWORD oadj_VerticalOffset;
+    ULONG oadj_FrameMask; // Bitmask of frames the adjustment applies to.
+} ASM_ALIGN(sizeof(UWORD)) GMod_ObjectAnimAdjustment; // 12 bytes
+
+#define OADJ_CYCLE (1<<31)
+#define OADJ_FRAME_MASK 0xFFFFF
 
 /**********************************************************************************************************************/
 
@@ -247,10 +344,12 @@ typedef struct {
 typedef struct {
     /** Loaded file data */
     GMF_Data const*              gmod_LoadedPtr;
+    GMod_HashKeyValue const*     gmod_DefaultGlobalsPtr;
     GMod_InventoryLimits const*  gmod_DefinedInventoryLimitsPtr;
     GMod_SpecialAmmoBonus const* gmod_DefinedSpecialAmmoBonusesPtr;
     GMod_WeaponAdjustment const* gmod_DefinedWeaponAdjustmentsPtr;
     GMod_Achievement const*      gmod_DefinedAchievementsPtr;
+    ULONG                        gmod_NumDefaultGlobals;
     ULONG                        gmod_NumDefinedSpecialAmmoBonuses;
     ULONG                        gmod_NumDefinedWeaponAdjustments;
     ULONG                        gmod_NumDefinedAchievements;
@@ -296,6 +395,8 @@ extern void GMod_Done(void);
  * Returns true if a viable modification file was found and processed correctly.
  */
 extern BOOL GMod_LoadModDefaults(void);
+
+extern void GMod_ApplyGlobalDefaults(void);
 
 /**********************************************************************************************************************/
 

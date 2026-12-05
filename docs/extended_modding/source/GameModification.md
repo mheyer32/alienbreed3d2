@@ -144,6 +144,120 @@ The `DefaultGlobals` node is a key-value set, that defines the modification defa
     }
 ```
 
+### AlienAnimAdjustment
+
+The optional `AlienAnimAdjustment` node defines per-alien animation modifications. Some values can be modified uising either Set, Add or Scale semantics:
+
+- Set semantics completely replace the original value with the new one.
+- Add semantics adjust the original value by adding the new one.
+- Scale semantics adjust the original value by applying the new one as a scale percentage.
+
+A property can be modified only by one of Set<PropertyName>, Add<PropertyName> or Scale<PropertyName>.
+
+**Structure:**
+
+```
+    AlienAnimAdjustment: {
+        "<alien name>": {
+            // All fields are optional but at least one must be specified.
+            <Set|Add|Scale>Width: <#value>,
+            <Set|Add|Scale>Height: <#value>,
+            <Set|Add|Scale>VertOffset: <#value>,
+            <Set|Add|Scale>AuxXOffset: <#value>,
+            <Set|Add|Scale>AuxYOffset: <#value>,
+            <Set|Add|Scale>BulletXOffset: <#value>,
+            <Set|Add|Scale>BulletYOffset: <#value>,
+        },
+    }
+```
+
+**Notes:**
+
+If all values are zero, the definition is considered empty and will be discarded.
+
+Fields:
+
+- All adjustment properties modified are byte sized.
+
+- `Width`
+    - Applies the adjustment to the width of all the animation frames for the alien.
+
+- `Height`
+    - Applies the adjustment to the height of all the animation frames for the alien.
+
+- `VertOffset`
+    - Applies the adjustment to the vertical offset of all animations frames for the alien.
+    - Set/Add are signed.
+
+- `AuxXOffset`
+    - Applies the adjustment to the horizontal position of the auxilliary object, if any.
+    - Set/Add are signed.
+
+- `AuxYOffset`
+    - Applies tje adjustment to the vertical position of the auxilliary object, if any.
+    - Set/Add are signed.
+
+- `BulletXOffset`
+    - Applies the adjustment to the horizontal position of the bullet spawn, if any.
+    - Set/Add are signed.
+
+- `BulletYOffset`
+    - Applies the adjustment to the vertical position of the bullet spawn, if any.
+    - Set/Add are signed.
+
+### ObjectAnimAdjustment
+
+The optional `ObjectAnimAdjustment` node defines per-object animation modifications. Some values can be modified uising either Set, Add or Scale semantics:
+
+- Set semantics completely replace the original value with the new one.
+- Add semantics adjust the original value by adding the new one.
+- Scale semantics adjust the original value by applying the new one as a scale percentage.
+
+A property can be modified only by one of Set<PropertyName>, Add<PropertyName> or Scale<PropertyName>.
+
+Unlike Alien animations, Object animations can contain multiple definitions for different visible entities on screen that share different animation frames in a set. It is therefore necessary to specify which frames the adjustment applies to. Consequently there is a one to many relationship of object type to adjustment.
+
+**Structure:**
+
+```
+    ObjectAnimAdjustment: {
+        "<object name>": [
+            {
+                Frames: [<#index>, <#index>, ...],
+                Cycle: "<Default|Active>",
+                <Set|Add|Scale>Width: <#value>,
+                <Set|Add|Scale>Height: <#value>,
+                <Set|Add|Scale>VertOffset: <#value>,
+            },
+        ],
+    }
+```
+
+**Notes:**
+
+If all values are zero, the definition is considered empty and will be discarded.
+
+Fields:
+
+- All adjustment properties modified are byte sized.
+
+- `Frames`
+    - Specifies the frame indexes (0-19) the adjustment applies to.
+    - Ommitting this field causes the adjustment to be applied to all frames.
+
+- `Cycle`
+    - Specifies which animation cycle the adjustment applies to, either `Default` or `Active`.
+
+- `Width`
+    - Applies the adjustment to the width of all the animation frames for the object.
+
+- `Height`
+    - Applies the adjustment to the height of all the animation frames for the object.
+
+- `VertOffset`
+    - Applies the adjustment to the vertical offset of all animations frames for the object.
+    - Set/Add are signed.
+
 ### DefaultInventoryLimits
 
 The `DefaultInventoryLimits` node is a `SupplyQuantity` that sets the initial limits for player comsumables and ammunition when starting a new game:
@@ -201,7 +315,7 @@ The optional `WeaponAdjustment` node defines per-weapon behavioural changes for 
 
 **Notes:**
 
-If all values are zero/false, the definition is considered empty and will be discarded. The values defined within these definitions are considered _default_ values for the weapons they apply to. Future updates will record the active values for eahc weapon in the player progression file. This is intended to allow for in-game modification to these values e.g. as a consequence of locating some special item or via achievements or other objectives.
+If all values are zero/false, the definition is considered empty and will be discarded. The values defined within these definitions are considered _default_ values for the weapons they apply to. Future updates will record the active values for each weapon in the player progression file. This is intended to allow for in-game modification to these values e.g. as a consequence of locating some special item or via achievements or other objectives.
 
 Fields:
 

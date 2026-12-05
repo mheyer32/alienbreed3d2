@@ -109,7 +109,6 @@ RES_FREEPTR		macro
 				endm
 
 Res_FreeObjects:
-				RES_FREEPTR GLF_DatabasePtr_l
 				RES_FREEPTR Lvl_IntroTextPtr_l
 				RES_FREEPTR Draw_BackdropImagePtr_l
 				move.w	#DRAW_MAX_OBJECTS*4-1,d2
@@ -124,6 +123,17 @@ res_FreeList:
 				RES_FREEPTR (a2)
 				add.w		#4,a2
 				dbf			d2,res_FreeList
+				rts
+
+; Loading and saving of the game link has been split out
+	DCLC Res_InitGameLink
+				move.l	#GLF_DatabaseName_vb,a0
+				jsr		IO_LoadFile
+				move.l	d0,GLF_DatabasePtr_l
+				rts
+
+	DCLC Res_FreeGameLink
+				RES_FREEPTR GLF_DatabasePtr_l
 				rts
 
 ; *****************************************************************************
@@ -333,19 +343,6 @@ Res_LoadLevelData:
 				move.l	Draw_LevelFloorTexturesPtr_l,Draw_FloorTexturesPtr_l
 
 .done_floor_override:
-				; DEPRECATED
-				;move.l	#MEMF_ANY,IO_MemType_l
-				;move.l	#Lvl_ModPropsFilename_vb,a0
-				;jsr		IO_LoadFileOptional
-
-				; DEPRECATED
-				; TODO - we are removing this once LMod_LoadModificationData is done
-				;move.l  d0,Lvl_ModPropertiesPtr_l
-				;move.l	#MEMF_ANY,IO_MemType_l
-				;move.l  #Lvl_ErrataFilename_vb,a0
-				;jsr     IO_LoadFileOptional
-
-				;move.l  d0,Lvl_ErrataPtr_l
 
 				movem.l d0/d1/a0/a1,-(sp)
 				CALLC	LMod_LoadModificationData

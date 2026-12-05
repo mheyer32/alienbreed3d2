@@ -4,6 +4,8 @@
 #include <proto/exec.h>
 #include "system.h"
 #include "game.h"
+#include "alien_defs.h"
+#include "anim_defs.h"
 
 /**
  * game_mod_load.c
@@ -102,9 +104,9 @@ BOOL gmod_ParseAchievements(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMF
     GMF_ChunkHeader const* rewardChunkPtr = GMF_LocateChunk(GMFDataPtr, IDENT_RWRD);
     GMod_Achievement*      achievementPtr = (GMod_Achievement*)GMF_ChunkData(chunkHeaderPtr);
 
-    int iNumEntries = (chunkHeaderPtr->ch_Length - sizeof(GMF_ChunkHeader)) / sizeof(GMod_Achievement);
+    int numEntries = (chunkHeaderPtr->ch_Length - sizeof(GMF_ChunkHeader)) / sizeof(GMod_Achievement);
 
-    for (int i = 0; i < iNumEntries; ++i) {
+    for (int i = 0; i < numEntries; ++i) {
         achievementPtr->achv_DescriptionPtr = GMF_ResolveString(achievementPtr->achv_DescriptionPtr, GMFDataPtr);
         if (achievementPtr->achv_RewardPtr != NULL) {
 //             dprintf(
@@ -195,6 +197,154 @@ BOOL gmod_ParseAchievements(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMF
     return TRUE;
 }
 
+static BYTE applyAdjustmentSASParameter(BYTE source, UWORD param) {
+    switch (param & AADJ_MODE_MASK) {
+        // Apply 6.8 scaling.
+        case AADJ_MODE_MUL:
+            return (((WORD)param * (WORD)source) >> 8) & 0xFF;
+
+        case AADJ_MODE_ADD:
+            return (source + param) & 0xFF;
+
+        case AADJ_MODE_SET:
+            return param & 0xFF;
+
+        default:
+            return source;
+    }
+}
+
+static LONG applyAdjustmentSASParameterToLong(LONG source, UWORD param) {
+    switch (param & AADJ_MODE_MASK) {
+        // Apply 6.8 scaling.
+        case AADJ_MODE_MUL:
+            return ((LONG)param * source) >> 8;
+
+        case AADJ_MODE_ADD: {
+            return source + (LONG)((BYTE)(param & 0xFF));
+        }
+
+        case AADJ_MODE_SET:
+            return (LONG)((BYTE)(param & 0xFF));
+
+        default:
+            return source;
+    }
+    return source;
+}
+
+BOOL gmod_ParseAlienAnimAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMFDataPtr) {
+
+    GMod_AlienAnimAdjustment const* adjustmentPtr = (GMod_AlienAnimAdjustment*)GMF_ChunkData(chunkHeaderPtr);
+    AlienAnimFrame* alienAnimPtr = GLF_GetAlienAnimFrameSet();
+    AlienShot*      alienShotPtr = GLF_GetAlienShotDefs();
+    int numEntries = (chunkHeaderPtr->ch_Length - sizeof(GMF_ChunkHeader)) / sizeof(GMod_AlienAnimAdjustment);
+
+    // Step through the adjustments and update the animation frames accordingly
+    for (int i = 0; i < numEntries; ++i, ++adjustmentPtr) {
+
+        // Get the frame set for the current alien
+        AlienAnimFrame* animPtr = &alienAnimPtr[adjustmentPtr->aadj_AlienID * ALIEN_ANIM_STRIDE];
+
+        if (adjustmentPtr->aadj_BulletXOffset & AADJ_PARAM_MASK_14) {
+            alienShotPtr[adjustmentPtr->aadj_AlienID].as_XOffset = applyAdjustmentSASParameterToLong(
+                alienShotPtr[adjustmentPtr->aadj_AlienID].as_XOffset,
+                adjustmentPtr->aadj_BulletXOffset
+            );
+        }
+        if (adjustmentPtr->aadj_BulletYOffset & AADJ_PARAM_MASK_14) {
+            dprintf("Adjust AlienShot.as_YOffset for Alien %d\n", (int)adjustmentPtr->aadj_AlienID);
+            alienShotPtr[adjustmentPtr->aadj_AlienID].as_YOffset = applyAdjustmentSASParameterToLong(
+                alienShotPtr[adjustmentPtr->aadj_AlienID].as_YOffset,
+                adjustmentPtr->aadj_BulletYOffset
+            );
+        }
+
+        for (int j = 0; j < ALIEN_ANIM_STRIDE; ++j, ++animPtr) {
+
+            animPtr->aaf_ScaledWidth = applyAdjustmentSASParameter(
+                animPtr->aaf_ScaledWidth,
+                adjustmentPtr->aadj_Width
+            );
+
+            animPtr->aaf_ScaledHeight = applyAdjustmentSASParameter(
+                animPtr->aaf_ScaledHeight,
+                adjustmentPtr->aadj_Height
+            );
+
+            animPtr->aaf_VerticalOffset = applyAdjustmentSASParameter(
+                animPtr->aaf_VerticalOffset,
+                adjustmentPtr->aadj_VerticalOffset
+            );
+
+            animPtr->aaf_AuxObjectXOffset = applyAdjustmentSASParameter(
+                animPtr->aaf_AuxObjectXOffset,
+                adjustmentPtr->aadj_AuxXOffset
+            );
+
+            animPtr->aaf_AuxObjectYOffset = applyAdjustmentSASParameter(
+                animPtr->aaf_AuxObjectYOffset,
+                adjustmentPtr->aadj_AuxYOffset
+            );
+
+        }
+    }
+    return TRUE;
+}
+
+BOOL gmod_ParseObjectAnimAdjustments(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMFDataPtr) {
+    dprintf(
+        "gmod_ParseObjectAnimAdjustments(%p, %p)\n",
+        chunkHeaderPtr,
+        GMFDataPtr
+    );
+
+    ObjectAnimFrame* defAnimPtr = GLF_GetObjectDefaultAnimFrameSet();
+    ObjectAnimFrame* actAnimPtr = GLF_GetObjectActiveAnimFrameSet();
+
+    GMod_ObjectAnimAdjustment const* adjustmentPtr = (GMod_ObjectAnimAdjustment*)GMF_ChunkData(chunkHeaderPtr);
+    int numEntries = (chunkHeaderPtr->ch_Length - sizeof(GMF_ChunkHeader)) / sizeof(GMod_ObjectAnimAdjustment);
+
+    for (int i = 0; i < numEntries; ++i, ++adjustmentPtr) {
+
+        // Top bit of the frame mask defines whether or not we are in the active or default frame set
+        ObjectAnimFrame* animFramePtr = &(
+            adjustmentPtr->oadj_FrameMask & OADJ_CYCLE ?
+            actAnimPtr : defAnimPtr
+        )[adjustmentPtr->oadj_ObjectID * OBJECT_ANIM_STRIDE];
+
+//         dprintf(
+//             "Object ID: %d\n"
+//             "FrameMask: 0x%08X\n",
+//             (int)adjustmentPtr->oadj_ObjectID,
+//             adjustmentPtr->oadj_FrameMask
+//         );
+
+        for (int frameBit = 1; frameBit < OADJ_FRAME_MASK; frameBit <<= 1, ++animFramePtr) {
+            if (adjustmentPtr->oadj_FrameMask & frameBit) {
+                //dprintf("Frame %p [%d]\n", animFramePtr, (int)animFramePtr->oaf_FrameNumber);
+
+                animFramePtr->oaf_ScaledWidth = applyAdjustmentSASParameter(
+                    animFramePtr->oaf_ScaledWidth,
+                    adjustmentPtr->oadj_Width
+                );
+
+                animFramePtr->oaf_ScaledHeight = applyAdjustmentSASParameter(
+                    animFramePtr->oaf_ScaledHeight,
+                    adjustmentPtr->oadj_Height
+                );
+
+                animFramePtr->oaf_VerticalOffset = applyAdjustmentSASParameter(
+                    animFramePtr->oaf_VerticalOffset,
+                    adjustmentPtr->oadj_VerticalOffset
+                );
+            }
+        }
+
+    }
+    return TRUE;
+}
+
 /**********************************************************************************************************************/
 /**
  * Zero terminated list of custom parser functions for specific idents
@@ -202,6 +352,8 @@ BOOL gmod_ParseAchievements(GMF_ChunkHeader const* chunkHeaderPtr, GMF_Data* GMF
 static GMF_ParserEntry gmod_Parsers[] = {
     { IDENT_SPAB, gmod_ParseSpecialAmmoBonuses },
     { IDENT_ACHV, gmod_ParseAchievements },
+    { IDENT_AADJ, gmod_ParseAlienAnimAdjustments },
+    { IDENT_OADJ, gmod_ParseObjectAnimAdjustments },
     { 0, NULL },
 };
 
@@ -277,10 +429,17 @@ static void gmod_SetWeaponAdjustmentsFrom(GMod_WeaponAdjustment const* sourceLim
 /**********************************************************************************************************************/
 
 /**
- * Set the mod defined defaults for GMod_Progress
+ * Set all mod defined defaults
  */
 static void gmod_SetModDefaults(void)
 {
+    // Global defaults (if any)
+    if (GMod_Defaults.gmod_DefaultGlobalsPtr) {
+        for (ULONG i = 0; i < GMod_Defaults.gmod_NumDefaultGlobals; ++i) {
+            Gmod_ProcessGlobalHKV(&GMod_Defaults.gmod_DefaultGlobalsPtr[i]);
+        }
+    }
+
     // If we have defined limits, apply those.
     if (GMod_Defaults.gmod_DefinedInventoryLimitsPtr) {
         gmod_SetInventoryLimitsFrom(GMod_Defaults.gmod_DefinedInventoryLimitsPtr);
@@ -332,6 +491,13 @@ BOOL GMod_LoadModDefaults(void)
     }
 
     GMF_ChunkHeader const* chunkPtr;
+
+    // Global defaults
+    if ( (chunkPtr = GMF_LocateChunk(GMod_Defaults.gmod_LoadedPtr, IDENT_GBDF)) ) {
+        GMod_Defaults.gmod_DefaultGlobalsPtr = (GMod_HashKeyValue const*)GMF_ChunkData(chunkPtr);
+        GMod_Defaults.gmod_NumDefaultGlobals = GMF_ChunkRecordCount(chunkPtr, GMod_HashKeyValue);
+    }
+
     // Inventory limits (size is fixed)
     if ( (chunkPtr = GMF_LocateChunk(GMod_Defaults.gmod_LoadedPtr, IDENT_INVL)) ) {
         // Fixed size
@@ -352,25 +518,30 @@ BOOL GMod_LoadModDefaults(void)
 
     // Achievements
     if ( (chunkPtr = GMF_LocateChunk(GMod_Defaults.gmod_LoadedPtr, IDENT_ACHV)) ) {
-        GMod_Defaults.gmod_DefinedAchievementsPtr         = (GMod_Achievement const*)GMF_ChunkData(chunkPtr);
-        GMod_Defaults.gmod_NumDefinedAchievements      = GMF_ChunkRecordCount(chunkPtr, GMod_Achievement);
+        GMod_Defaults.gmod_DefinedAchievementsPtr = (GMod_Achievement const*)GMF_ChunkData(chunkPtr);
+        GMod_Defaults.gmod_NumDefinedAchievements = GMF_ChunkRecordCount(chunkPtr, GMod_Achievement);
     }
-//     dprintf(
-//         "GMod_LoadModDefaults()\n"
-//         "\tgmod_LoadedPtr:                    %p\n"
-//         "\tgmod_DefinedInventoryLimitsPtr:    %p\n"
-//         "\tgmod_DefinedSpecialAmmoBonusesPtr: %p %lu\n"
-//         "\tgmod_DefinedWeaponAdjustmentsPtr:  %p %lu\n"
-//         "\tgmod_DefinedAchievementsPtr:       %p %lu\n",
-//         GMod_Defaults.gmod_LoadedPtr,
-//         GMod_Defaults.gmod_DefinedInventoryLimitsPtr,
-//         GMod_Defaults.gmod_DefinedSpecialAmmoBonusesPtr,
-//         GMod_Defaults.gmod_NumDefinedSpecialAmmoBonuses,
-//         GMod_Defaults.gmod_DefinedWeaponAdjustmentsPtr,
-//         GMod_Defaults.gmod_NumDefinedWeaponAdjustments,
-//         GMod_Defaults.gmod_DefinedAchievementsPtr,
-//         GMod_Defaults.gmod_NumDefinedAchievements
-//     );
+
+
+    dprintf(
+        "GMod_LoadModDefaults()\n"
+        "\tgmod_LoadedPtr:                    %p\n"
+        "\tgmod_DefaultGlobalsPtr:            %p %lu\n"
+        "\tgmod_DefinedInventoryLimitsPtr:    %p\n"
+        "\tgmod_DefinedSpecialAmmoBonusesPtr: %p %lu\n"
+        "\tgmod_DefinedWeaponAdjustmentsPtr:  %p %lu\n"
+        "\tgmod_DefinedAchievementsPtr:       %p %lu\n",
+        GMod_Defaults.gmod_LoadedPtr,
+        GMod_Defaults.gmod_DefaultGlobalsPtr,
+        GMod_Defaults.gmod_NumDefaultGlobals,
+        GMod_Defaults.gmod_DefinedInventoryLimitsPtr,
+        GMod_Defaults.gmod_DefinedSpecialAmmoBonusesPtr,
+        GMod_Defaults.gmod_NumDefinedSpecialAmmoBonuses,
+        GMod_Defaults.gmod_DefinedWeaponAdjustmentsPtr,
+        GMod_Defaults.gmod_NumDefinedWeaponAdjustments,
+        GMod_Defaults.gmod_DefinedAchievementsPtr,
+        GMod_Defaults.gmod_NumDefinedAchievements
+    );
     gmod_SetModDefaults();
     return TRUE;
 }

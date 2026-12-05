@@ -35,7 +35,7 @@ The Default Globals Chunk contains the binary encoded key-value data defined in 
 | - | | } |
 | ... | ... | ... | Structure repeated per key-value|
 
-Notes:
+**Notes:**
 
 - It is the responsibility of the tool generating the binary from the ARSON source to ensure that there are no colliding keys.
 - It is up to the engine implementation to match the values by their precomputed hash and interpret the corresponding value data accordingly.
@@ -53,7 +53,7 @@ The Inventory Limits Chunk contains the binary encoded limits defined in the sou
 | 10 | Max Fuel | `int16` | |
 | 12 | Max Ammo | `int16[20]` | One for each defined Ammo class |
 
-Notes:
+**Notes:**
 
 - The default maximum value for Ammunition is 32767
 - The default maximum value for Health is 32767
@@ -75,11 +75,60 @@ The Special Ammo Bonuses Chunk contains the binary encoded values defined in the
 | - | | } |
 | ... | ... | ... | Structure repeated per defined Ammo Bonus |
 
-Notes:
+**Notes:**
 
 - Since each special bonus defines a corresponding Reward, the Reward Chunk must also be present.
 - The Ammo Type values can only be those defined in the SpecialAmmoTypes list.
 - After loading, the Special Ammo Bonuses Chunk is parsed to update teh Reward Offset to the corresponding in-memory location of the Reward data.
+
+### Alien Amimation Adjustment
+
+The Alien Animation Adjusment Chunk contains the binary encoded data defined in the  [Alien Animation Adjustment](../source/GameModification.md#alienajustment) node. If the node is ommited, no Chunk is generated.
+
+| Offset In Chunk | Content | Type | Notes |
+| :---- | :---- | :---- | :---- |
+| 0 | **Ident** | `char[4]` | "AADJ" |
+| 4 | **Length** | `uint32` | Size of complete chunk. (Length - 8) / 8 gives record count |
+| - | Record [0] | struct { | |
+| 8 | - Alien ID | `uint16` | Which Alien the animation adjustment is for |
+| 10 | - Width | `uint16` | |
+| 12 | - Height | `uint16` | |
+| 14 | - VertOffset | `uint16` | |
+| 16 | - AuxXOffset | `uint16` | |
+| 16 | - AuxYOffset | `uint16` | |
+| 18 | - BulletXOffset | `uint16` | |
+| 20 | - BulletYOffset | `uint16` | |
+| - | | } |
+| ... | ... | ... | Structure repeated per defined Alien Animation Adjustment |
+
+**Notes:**
+
+- The upper 2 bits of each `uint16` property encode whether the remaining bits describe a Set, Add, or Scale operation.
+- For Set and Add operations, the lower 8 bits define the value to set or add.
+- For Scale operations, the remaining 14 bits are considered a 6.8 fixed point multiplier.
+
+### Object Amimation Adjustment
+
+The Object Animation Adjusment Chunk contains the binary encoded data defined in the  [Object Animation Adjustment](../source/GameModification.md#objectajustment) node. If the node is ommited, no Chunk is generated.
+
+| Offset In Chunk | Content | Type | Notes |
+| :---- | :---- | :---- | :---- |
+| 0 | **Ident** | `char[4]` | "OADJ" |
+| 4 | **Length** | `uint32` | Size of complete chunk. (Length - 8) / 12 gives record count |
+| - | Record [0] | struct { | |
+| 8 | - Object ID | `uint16` | Which Object the animation adjustment is for |
+| 10 | - Width | `uint16` | |
+| 12 | - Height | `uint16` | |
+| 14 | - VertOffset | `uint16` | |
+| 16 | - FrameMask | `uint32` | |
+| - | | } |
+| ... | ... | ... | Structure repeated per defined Object Animation Adjustment |
+
+**Notes:**
+
+- The upper 2 bits of the Width, Height and VerticalOffset properties encode whether the remaining bits describe a Set, Add, or Scale operation.
+- The most significant bit of the FrameMask specifies whether or not the default (0) or active (1) animation cycle is modified.
+- The lower 20 bits of the FrameMask define which frames within the animation cycle the adjustment applies to.
 
 ### Weapon Adjustment
 
@@ -101,7 +150,7 @@ The Weapon Adjusment Chunk contains the binary encoded data defined in the  [Wea
 | - | | } |
 | ... | ... | ... | Structure repeated per defined Weapon Adjustment |
 
-Notes:
+**Notes:**
 
 - The Flags field contains the boolean options defined in the source node:
     - NoRun `0x0001`
@@ -129,7 +178,7 @@ The Achievenents Chunk contains the binary encoded achievement data defined in t
 | - | | } |
 | ... | ... | ... | Structure repeated per defined Achievement |
 
-Notes:
+**Notes:**
 
 - Each Achievement record is 32 bytes and the order is important:
     - 20 bytes are reserved for the rule parameters to permit more complex rules in future.
@@ -245,7 +294,7 @@ The Carry and Immediate Data are varying length arrays of `(u)int16` which is wh
 | 4 | Ammo ID | `uint16[...]` | Per Ammunition class included |
 | n | Ammo ID Add | `int16[...]` | Per Ammunition class included |
 
-Notes:
+**Notes:**
 
 - Add values are signed. This allows for the definition of Rewards that are penalties for the player.
 - The values for Health and Fuel are always present, defaulting to zero if no modification is applied.

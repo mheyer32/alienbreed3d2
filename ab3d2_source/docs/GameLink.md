@@ -10,13 +10,14 @@ The file is a raw binary with no specific header data.
 
 | Offset | Content | Format | Notes |
 | :---- | :---- | :---- | :---- |
-| 0x00000000 | Level Names | `char[16][40]` | |
+| 0x00000000 | Level Path | `char[64]` | Location of Level directories |
+| 0x00000040 | Level Names | `char[16][40]` | |
 | 0x000002C0 | Object Graphic Paths | `char[30][64]`| Location of bitmapped graphics |
 | 0x00000A40 | Sound Effect Paths | `char[64][60]` | Location of sound effects |
 | 0x00001940 | Floor Path | `char[64]` | Location of floor texture atlas |
 | 0x00001980 | Texture Path | `char[192] ` | Location of vector texture atlas |
 | 0x00001A40 | Gun Graphics Path | `char[64]` | Not Used |
-| 0x00001A80 | Story Path | `char[64]` | |
+| 0x00001A80 | Story Path | `char[64]` | Not Used |
 | 0x00001AC0 | Bullet Defs | `BulletDef[20]` | Bullet behaviours |
 | 0x00003230 | Bullet Names | `char[20][20]` | |
 | 0x000033C0 | Gun Names | `char[10][20]` | |
@@ -26,8 +27,8 @@ The file is a raw binary with no specific header data.
 | 0x000039B0 | Frame Data | `uint8[7680]` | Format TBC |
 | 0x000057B0 | Object Names | `char[30][20]` | |
 | 0x00005A08 | Object Defs | `ObjectDef[30]` | |
-| 0x00005EB8 | Object Default Anims | `ObjectAnim[30]` | |
-| 0x00006CC8 | Object Active Anims | `ObjectAnim[30]` | |
+| 0x00005EB8 | Object Default Anims | `ObjectAnim[30]` | Format TBC |
+| 0x00006CC8 | Object Active Anims | `ObjectAnim[30]` | Format TBC |
 | 0x00007AD8 | Consumables Given | `Consumables[30]` | |
 | 0x00008000 | Items Given | `Items[30]` | |
 | 0x000082D0 | Alien Anims | `AlienAnimFrame[20][11][20]` | Packed frame definitions, no padding |
