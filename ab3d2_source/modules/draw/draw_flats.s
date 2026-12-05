@@ -1,6 +1,6 @@
 * floor polygon
 
-numsidestd:		dc.w	0
+;numsidestd:		dc.w	0
 bottomline:		dc.w	0
 
 checkforwater:
@@ -20,17 +20,17 @@ checkforwater:
 ;				add.w	d6,a0					; a0 + (sides-1)*2
 ;				add.w	#4+6,a0					; a0 + (sides-1)*2 + 10
 				lea		10(a0,d6.w*2),a0
-nofloor:
+;nofloor:
 				rts
 
-CLRNOFLOOR:		dc.w	0
+;CLRNOFLOOR:		dc.w	0
 
 Draw_Flats:
 ; a5
 * If D0 =1 then its a floor otherwise (=2) it's
 * a roof.
-				move.w	#0,above				; reset 'above'
-				move.w	(a0)+,d6				; floorY of floor/ceiling?
+				sf      df_FlatIsAbove_w   ; Reset
+				move.w	(a0)+,d6           ; floorY of floor/ceiling?
 
 				tst.b	draw_UseWater_b
 				beq.s	.oknon
@@ -69,13 +69,8 @@ Draw_Flats:
 				st		fillscrnwater
 
 .notwater:
-
-
 dontdrawreturn:
 				move.w	(a0)+,d6				; sides-1
-				;add.w	d6,d6
-				;add.w	d6,a0
-				;add.w	#4+6,a0
 				lea		10(a0,d6.w*2),a0		; skip sides
 				rts
 
@@ -91,7 +86,8 @@ aboveplayer:
 				move.b	#$f,fillscrnwater
 
 				; Is above camera
-.notwater:		btst	#1,d0					; If its above the player and if its not a ceiling (a floor?), skip it
+.notwater:
+                btst	#1,d0					; If its above the player and if its not a ceiling (a floor?), skip it
 				beq.s	dontdrawreturn
 
 				; its a ceiling
@@ -100,7 +96,8 @@ aboveplayer:
 				ble.s	dontdrawreturn
 
 				move.w	#1,d0
-				move.w	d0,above				; replace with st above? But then also check the various places that tst.w it
+				st      df_FlatIsAbove_w
+
 				neg.w	d6
 				bra.s	notbelow
 
@@ -115,7 +112,7 @@ notbelow:
 				btst	#0,d0					; if its below the player and is not a floor, skip it
 				beq.s	dontdrawreturn
 
-				move.w	d6,View2FloorDist		; (floorY - ViewerY) in worldspace
+				move.w	d6,df_ViewToFloorDist_w		; (floorY - ViewerY) in worldspace
 				;		|
 				;-------+---------------------- Vid_ViewHorizonY_w
 				;***    |
@@ -130,8 +127,8 @@ notbelow:
 
 				move	d6,d5
 				ext.l	d5
-				asl.l	#6,d5					; View2FloorDist << 6
-				move.l	d5,ypos					; ypos = View2FloorDist * 64
+				asl.l	#6,d5					; df_ViewToFloorDist_w << 6
+				move.l	d5,ypos					; ypos = df_ViewToFloorDist_w * 64
 
 				;ext.l	d7
 				;divs.l	d7,d6					; d6 = (floorY - ViewerY) / (Y-clip to middleY)?
@@ -163,10 +160,11 @@ notbelow:
 				moveq	#0,d4					; some points left to left clip
 				moveq	#0,d5					; some points fully between left and right clip
 				moveq	#0,d6					; some points right of right clip
-				sf		anyclipping				; some clipping will be necessary?
+				sf		df_ClippingRequired_b				; some clipping will be necessary?
 
 
-cornerprocessloop: ;	figure					out if any left/right clipping is necessary
+.corner_process_loop:
+				; figure out if any left/right clipping is necessary
 				; this also helps rejecting whole floors, almost in a portal-engine fashion
 
 				move.w	(a0)+,d0				; point index
@@ -178,13 +176,13 @@ cornerprocessloop: ;	figure					out if any left/right clipping is necessary
 				cmp.w	Draw_LeftClip_w,d3
 				bgt.s	.nol					; right of left clip
 				st		d4
-				st		anyclipping
+				st		df_ClippingRequired_b
 				bra.s	.nos
 .nol:
 				cmp.w	Draw_RightClip_w,d3
 				blt.s	.nor					; left of right clip
 				st		d6
-				st		anyclipping
+				st		df_ClippingRequired_b
 				bra.s	.nos
 .nor:
 				st		d5
@@ -193,10 +191,10 @@ cornerprocessloop: ;	figure					out if any left/right clipping is necessary
 
 .canttell:
 				st		d5
-				st		anyclipping
+				st		df_ClippingRequired_b
 
 .cantell:
-				dbra	d7,cornerprocessloop
+				dbra	d7,.corner_process_loop
 
 				move.l	(a7)+,a0
 				tst.b	d5						; if this is 0, none of the corner points were inside the clip region
@@ -814,6 +812,7 @@ lineonrightGOUR:
 				move.w	d0,(a3)+				; store left entry x
 				sub.w	a5,d4
 				bge.s	.nobigstepl
+
 				sub.w	a6,d0
 				add.w	d3,d4
 				dbra	d5,.pixlopleft
@@ -837,7 +836,7 @@ bothbehindGOUR:
 pastsides:
 
 				addq	#2,a0
-				move.w	#SCREEN_WIDTH,linedir	; moving from one horizontal line to the next
+				move.w	#SCREEN_WIDTH,draw_ScanlineStep_w	; moving from one horizontal line to the next
 												; floors walk downwards
 
 ; move.l FASTBUFFER2,a6
@@ -854,10 +853,11 @@ pastsides:
 				move.w	(a0)+,d6
 				add.w	Zone_Bright_w,d6
 				move.w	d6,lighttype
-				move.w	above(pc),d6			; is floor above player (i.e. ceiling)
+				tst.b   df_FlatIsAbove_w
 				beq		groundfloor
+
 ; on ceiling:
-				move.w	#-SCREEN_WIDTH,linedir	; ceilings are walked bottom to top
+				move.w	#-SCREEN_WIDTH,draw_ScanlineStep_w	; ceilings are walked bottom to top
 				suba.w	#SCREEN_WIDTH,a6
 
 groundfloor:
@@ -911,6 +911,7 @@ groundfloor:
 				move.w	scaleval(pc),d3			; FIMXE: is this an opportunity to scale for Vid_DoubleWidth_b/Vid_DoubleHeight_b?
 				beq.s	.samescale
 				bgt.s	.scaledown
+
 				neg.w	d3
 				asr.l	d3,d7
 				asr.l	d3,d6
@@ -925,6 +926,8 @@ groundfloor:
 				move.l	d7,szoff
 				bra		pastscale
 
+; TODO figure out these fellers
+
 				align 4
 ypos:			dc.l	0
 minz:			dc.l	0
@@ -934,13 +937,17 @@ bottom:			dc.w	0
 
 nfloors:		dc.w	0
 lighttype:		dc.w	0
-above:			dc.w	0
-linedir:		dc.w	0
-View2FloorDist:	dc.w	0
 
-movespd:		dc.w	0
-largespd:		dc.l	0 ; unused?
-disttobot:		dc.w	0
+df_FlatIsAbove_w:
+				dc.w	0
+
+draw_ScanlineStep_w:
+				dc.w	0
+df_ViewToFloorDist_w:
+				dc.w	0
+
+df_DistToBottom_w:
+				dc.w	0
 
 				align 4
 OneOverN_vw:		; 1/N	* 16384
@@ -957,18 +964,18 @@ val				SET		val+1
 				; Walk the stored lines and draw them
 pastscale:
 				tst.b	drawit(pc)
-				beq		dontdrawfloor
+				beq		dont_draw_floor
 
 				tst.b	Vid_DoubleHeight_b
 				beq		pix1h
 
 				; Vid_DoubleHeight_b rendering
 				move.l	a0,-(a7)
-				move.w	linedir,d1				; line to line in screen
-				add.w	d1,linedir				; x2
+				move.w	draw_ScanlineStep_w,d1				; line to line in screen
+				add.w	d1,draw_ScanlineStep_w				; x2
 				move.l	#LeftSideTable_vw,a4
 				move.w	top(pc),d1
-				tst.w	above					; is above camera?
+				tst.b	df_FlatIsAbove_w					; is above camera?
 				beq.s	.clipfloor				; no, its a floor!
 
 ; Its a ceiling, clip it to top/bottom
@@ -981,12 +988,13 @@ pastscale:
 				move.w	Vid_ViewHorizonY_w,d7
 				btst	#0,d7
 				bne.s	.evenMiddleRoof
+
 				sub.w	#SCREEN_WIDTH,a6			; with regular nx1 rendering, we usually start at an odd line for ceiling rendering
 
 .evenMiddleRoof:
 				subq	#1,d7
 				sub.w	d1,d7
-				move.w	d7,disttobot
+				move.w	d7,df_DistToBottom_w
 				move.w	bottom(pc),d7			; bottom of floor
 				move.w	Vid_ViewHorizonY_w,d3
 				move.w	d3,d4
@@ -1025,7 +1033,7 @@ pastscale:
 				sub.w	d4,d7
 				subq	#1,d7
 				sub.w	d1,d7
-				move.w	d7,disttobot
+				move.w	d7,df_DistToBottom_w
 				move.w	bottom(pc),d7
 				move.w	draw_BottomClip_w,d4
 				sub.w	Vid_ViewHorizonY_w,d4
@@ -1060,7 +1068,7 @@ pastscale:
 				ble		predontdrawfloor		; nothing left?
 
 				asr.w	#1,d1					; top line/2 for Vid_DoubleHeight_b
-				move.w	View2FloorDist,d0		; ydist<<6 to floor/ceiling	; distance of viewer to floor
+				move.w	df_ViewToFloorDist_w,d0		; ydist<<6 to floor/ceiling	; distance of viewer to floor
 ;***************************************************************
 ;could this be screen width * 0.33333 ?
 				tst.b	Vid_FullScreen_b
@@ -1088,7 +1096,7 @@ pastscale:
 
 .notzero:
 				add.w	d0,d0					; start line# *2 Vid_DoubleHeight_b
-				muls.w	linedir,d1				; top line in screen times renderwidth (typical 320)
+				muls.w	draw_ScanlineStep_w,d1				; top line in screen times renderwidth (typical 320)
 				add.l	d1,a6					; this is where we start writing?
 				move.l	Draw_PaletteShadeTablePtr_l,a1
 				add.l	#256*32,a1
@@ -1101,14 +1109,14 @@ pix1h:
 				move.l	a0,-(a7)
 				move.l	#LeftSideTable_vw,a4
 				move.w	top(pc),d1
-				tst.w	above
+				tst.b	df_FlatIsAbove_w
 				beq.s	clipfloor
 
 				; clip roof?
 				move.w	Vid_ViewHorizonY_w,d7
 				subq	#1,d7
 				sub.w	d1,d7
-				move.w	d7,disttobot
+				move.w	d7,df_DistToBottom_w
 				move.w	bottom(pc),d7
 				move.w	Vid_ViewHorizonY_w,d3
 				move.w	d3,d4
@@ -1137,7 +1145,7 @@ clipfloor:
 				sub.w	Vid_ViewHorizonY_w,d7
 				subq	#1,d7
 				sub.w	d1,d7
-				move.w	d7,disttobot
+				move.w	d7,df_DistToBottom_w
 				move.w	bottom(pc),d7
 				move.w	draw_BottomClip_w,d4
 				sub.w	Vid_ViewHorizonY_w,d4
@@ -1164,7 +1172,7 @@ clipfloor:
 
 doneclip:
 				lea		(a4,d1*2),a4			; go to top linetab
-				move.w	View2FloorDist,d0
+				move.w	df_ViewToFloorDist_w,d0
 ;***************************************************************
 ;could this be screen width * 0.33333 ?
 				tst.b	Vid_FullScreen_b
@@ -1190,12 +1198,14 @@ doneclip:
 ; lea (a2,d1*2),a2
 				sub.w	d1,d7					;  number of lines to draw
 				ble		predontdrawfloor
+
 				move.w	d1,d0					; current line
 				bne.s	.notzero
+
 				moveq	#1,d0					; at least start at line 1 ?!
 												; We later divide  by d0, so make sure its not 0
 .notzero:
-				muls	linedir,d1
+				muls	draw_ScanlineStep_w,d1
 				add.l	d1,a6					; renderbuffer start address
 ; sub.l d1,REFPTR
 				move.l	Draw_PaletteShadeTablePtr_l,a1
@@ -1209,7 +1219,7 @@ pix2h:
 				tst.b	draw_UseGouraudFlats_b
 				bne		dogourfloor
 
-				tst.b	anyclipping
+				tst.b	df_ClippingRequired_b
 				beq		dofloornoclip
 
 dofloor:
@@ -1249,14 +1259,14 @@ noclipleft:
 				; the screenspace coordinate and the floor height
 				; https://youtu.be/2ZAIIDXoBis?t=1385
 
-				move.l	a2,d7					; View2FloorDist*64 (distance of viewer Y to floor in worldspace)
+				move.l	a2,d7					; df_ViewToFloorDist_w*64 (distance of viewer Y to floor in worldspace)
 				;asl.l	#2,d7		; *4 = * 256
 				;ext.l	d0
-				;divs.w	d0,d7		; View2FloorDist * 256 / currentline
+				;divs.w	d0,d7		; df_ViewToFloorDist_w * 256 / currentline
 				;ext.l	d7
 
 				lsr.l	#4,d7
-				mulu.w	OneOverN_vw(pc,d0.w*2),d7	;  View2FloorDist * 64 * 16384 / currentline
+				mulu.w	OneOverN_vw(pc,d0.w*2),d7	;  df_ViewToFloorDist_w * 64 * 16384 / currentline
 				lsr.l	#8,d7
 
 				; for some reason important to write.l here
@@ -1267,8 +1277,8 @@ noclipleft:
 				movem.l	(a7)+,d0/d7/a2/a4/a5/a6
 
 nodrawline:
-				sub.w	#1,disttobot
-				move.w	linedir(pc),d3
+				sub.w	#1,df_DistToBottom_w
+				move.w	draw_ScanlineStep_w(pc),d3
 				adda.w	d3,a6
 
 ; ext.l d3
@@ -1283,11 +1293,11 @@ nodrawline:
 predontdrawfloor:
 				move.l	(a7)+,a0
 
-dontdrawfloor:
+dont_draw_floor:
 				rts
 
 tonextline:		dc.w	0
-anyclipping:	dc.w	0
+df_ClippingRequired_b:	dc.w	0
 
 dofloornoclip:
 ; move.w (a2)+,d0
@@ -1312,8 +1322,8 @@ dofloornoclip:
 				jsr		(a5)
 
 				movem.l	(a7)+,d0/d7/a2/a4/a5/a6
-				sub.w	#1,disttobot
-				move.w	linedir(pc),d3
+				sub.w	#1,df_DistToBottom_w
+				move.w	draw_ScanlineStep_w(pc),d3
 				adda.w	d3,a6
 ; ext.l d3
 ; sub.l d3,REFPTR
@@ -1327,7 +1337,7 @@ dofloornoclip:
 				bra		predontdrawfloor
 
 dogourfloor:
-				tst.b	anyclipping
+				tst.b	df_ClippingRequired_b
 				beq		dofloornoclipGOUR
 
 dofloorGOUR:
@@ -1460,8 +1470,8 @@ noclipleftGOUR:
 				movem.l	(a7)+,d0/d7/a2/a4/a5/a6
 
 nodrawlineGOUR:
-				sub.w	#1,disttobot
-				move.w	linedir(pc),d3
+				sub.w	#1,df_DistToBottom_w
+				move.w	draw_ScanlineStep_w(pc),d3
 				adda.w	d3,a6
 ; ext.l d3
 ; sub.l d3,REFPTR
@@ -1478,7 +1488,7 @@ predontdrawfloorGOUR:
 dontdrawfloorGOUR:
 				rts
 
-REFPTR:			dc.l	0
+;REFPTR:			dc.l	0
 
 
 ; Gouraud floor line drawing
@@ -1553,8 +1563,8 @@ dofloornoclipGOUR:
 				jsr		pastfloorbright
 
 				movem.l	(a7)+,d0/d7/a2/a4/a5/a6
-				sub.w	#1,disttobot
-				move.w	linedir(pc),d3
+				sub.w	#1,df_DistToBottom_w
+				move.w	draw_ScanlineStep_w(pc),d3
 				adda.w	d3,a6
 ; ext.l d3
 ; sub.l d3,REFPTR
@@ -1597,12 +1607,12 @@ draw_FloorLine:
 				move.l	Draw_FloorTexturesPtr_l,a0
 				adda.w	whichtile,a0
 				move.w	lighttype,d1
-				move.l	d0,draw_Distance_l					; View2FloorDist*64 * 256 / firstline
+				move.l	d0,draw_Distance_l					; df_ViewToFloorDist_w*64 * 256 / firstline
 				move.l	d0,d2					;
 				********************
 ;* Old version
 				asr.l	#2,d2
-				asr.l	#8,d2					; View2FloorDist / 1024
+				asr.l	#8,d2					; df_ViewToFloorDist_w / 1024
 				add.w	#5,d1					; add 5 to lighttype?!
 				add.w	d2,d1					; clamp lighting on the line
 				bge.s	.fixedbright
@@ -2122,9 +2132,9 @@ draw_WaterSurface:
 				divs	d3,d0
 				asr.w	#5,d0
 				addq	#4,d0
-				cmp.w	disttobot,d0
+				cmp.w	df_DistToBottom_w,d0
 				blt.s	oknotoffbototot
-				move.w	disttobot,d0
+				move.w	df_DistToBottom_w,d0
 				subq	#1,d0
 
 oknotoffbototot:
@@ -2139,7 +2149,7 @@ oknotoffbototot:
 .nodoub:
 
 				muls	#SCREEN_WIDTH,d0
-				tst.w	above
+				tst.b	df_FlatIsAbove_w
 				beq.s	nonnnnneg
 				neg.l	d0
 
@@ -2209,13 +2219,13 @@ draw_WaterSurfaceDouble:
 				divs	d3,d0
 				asr.w	#5,d0
 				addq	#4,d0
-				cmp.w	disttobot,d0
+				cmp.w	df_DistToBottom_w,d0
 				blt.s	.oknotoffbototot
 
-				move.w	disttobot,d0
+				move.w	df_DistToBottom_w,d0
 				subq	#1,d0
 
-.oknotoffbototot
+.oknotoffbototot:
 
 ; move.w draw_Distance_l,d3
 ; asr.w #7,d3
@@ -2227,7 +2237,7 @@ draw_WaterSurfaceDouble:
 .nodoub:
 
 				muls	#SCREEN_WIDTH,d0
-				tst.w	above
+				tst.b	df_FlatIsAbove_w
 				beq.s	.nonnnnneg
 				neg.l	d0
 
