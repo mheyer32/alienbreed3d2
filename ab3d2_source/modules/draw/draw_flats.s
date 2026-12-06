@@ -839,15 +839,15 @@ df_past_sides:
 				move.w	d6,df_FloorTextureIndex_w
 				move.w	(a0)+,d6
 				add.w	Zone_Bright_w,d6
-				move.w	d6,lighttype
+				move.w	d6,df_LightType_w
 				tst.b   df_FlatIsAbove_w
-				beq		df_ground_floor
+				beq		.df_ground_floor
 
 ; on ceiling:
 				move.w	#-SCREEN_WIDTH,draw_ScanlineStep_w	; ceilings are walked bottom to top
 				suba.w	#SCREEN_WIDTH,a6
 
-df_ground_floor:
+.df_ground_floor:
 				move.w	Plr_XOff_l,d6
 				move.w	Plr_ZOff_l,d7
 				; add.w	xwobxoff,d6				; this was adding xwobxoff to d7, was this a bug?
@@ -912,28 +912,17 @@ df_ground_floor:
 				move.l	d7,szoff
 				bra		df_past_scale
 
-; TODO figure out these fellers
 
 				align 4
-df_YPos_l:		dc.l	0
-df_MinZ_w:		dc.w	0
-
-df_TopClip_w:			dc.w	0
-df_BottomClip_w:			dc.w	0
-
-nfloors:		dc.w	0
-lighttype:		dc.w	0
-
-df_FlatIsAbove_w:
-				dc.w	0
-
-draw_ScanlineStep_w:
-				dc.w	0
-df_ViewToFloorDist_w:
-				dc.w	0
-
-df_DistToBottom_w:
-				dc.w	0
+df_YPos_l:				dc.l	0
+df_MinZ_w:				dc.w	0
+df_TopClip_w:			dc.w	0 ; Running top clip extent
+df_BottomClip_w:		dc.w	0 ; Running bottom clip extent
+df_LightType_w:			dc.w	0
+df_FlatIsAbove_w:		dc.w	0
+df_ViewToFloorDist_w:	dc.w	0
+df_DistToBottom_w:		dc.w	0
+draw_ScanlineStep_w:	dc.w	0 ; Stride to next scanline (can be down or up)
 
 				align 4
 OneOverN_vw:							; 1/N	* 16384
@@ -953,7 +942,7 @@ df_past_scale:
 				beq		df_dont_draw_floor
 
 				tst.b	Vid_DoubleHeight_b
-				beq		pix1h
+				beq		df_SingleHeightPixels
 
 				; Vid_DoubleHeight_b rendering
 				move.l	a0,-(a7)
@@ -1038,11 +1027,10 @@ df_past_scale:
 				ble		df_pre_dont_draw_floor		; (bottom) <= (draw_TopClip_w - Vid_ViewHorizonY_w) : bottom <= draw_TopClip_w (bottom of floor above draw_TopClip_w)
 
 				cmp.w	d4,d7
-				blt.s	.noclipbotfloor			; (bottom) < (draw_BottomClip_w)
+				blt.s	.df_done_clip			; (bottom) < (draw_BottomClip_w)
 
 				move.w	d4,d7					; bottom = draw_BottomClip_w
 
-.noclipbotfloor:
 .df_done_clip:
 				;addq.w	#1,d1					; snap start of floor to even line - needed?!
 				;and.w	#~1,d1
@@ -1076,11 +1064,11 @@ df_past_scale:
 ;***************************************************************
 				move.l	d0,a2					; a2
 				move.w	d1,d0
-				bne.s	.notzero
+				bne.s	.not_zero
 
 				moveq	#1,d0					; always start at line 1?
 
-.notzero:
+.not_zero:
 				add.w	d0,d0					; start line# *2 Vid_DoubleHeight_b
 				muls.w	draw_ScanlineStep_w,d1				; top line in screen times renderwidth (typical 320)
 				add.l	d1,a6					; this is where we start writing?
@@ -1088,15 +1076,15 @@ df_past_scale:
 				add.l	#256*32,a1
 				lea		draw_FloorLine,a5
 				move.w	#4,draw_ToNextLine_w			; line tab advance
-				bra		pix2h
+				bra		df_DoubleHeightPixels
 
+df_SingleHeightPixels:
 				; Regular Nx1 line rendering
-pix1h:
 				move.l	a0,-(a7)
 				move.l	#LeftSideTable_vw,a4
 				move.w	df_TopClip_w(pc),d1
 				tst.b	df_FlatIsAbove_w
-				beq.s	df_clip_floor
+				beq.s	.df_clip_floor
 
 				; clip roof?
 				move.w	Vid_ViewHorizonY_w,d7
@@ -1121,12 +1109,12 @@ pix1h:
 
 .no_clip_top_roof:
 				cmp.w	d3,d7
-				blt		df_done_clip
+				blt		.df_done_clip
 
 				move.w	d3,d7
-				bra		df_done_clip
+				bra		.df_done_clip
 
-df_clip_floor:
+.df_clip_floor:
 				move.w	Vid_BottomY_w,d7
 				sub.w	Vid_ViewHorizonY_w,d7
 				subq	#1,d7
@@ -1150,13 +1138,11 @@ df_clip_floor:
 				ble		df_pre_dont_draw_floor		; bottom <=  (draw_TopClip_w - Vid_ViewHorizonY_w)
 
 				cmp.w	d4,d7
-				blt.s	.noclipbotfloor			; bottom <= (draw_BottomClip_w - Vid_ViewHorizonY_w)
+				blt.s	.df_done_clip			; bottom <= (draw_BottomClip_w - Vid_ViewHorizonY_w)
 
 				move.w	d4,d7					; botom = (draw_BottomClip_w - Vid_ViewHorizonY_w)
 
-.noclipbotfloor:
-
-df_done_clip:
+.df_done_clip:
 				lea		(a4,d1*2),a4			; go to top linetab
 				move.w	df_ViewToFloorDist_w,d0
 ;***************************************************************
@@ -1183,11 +1169,11 @@ df_done_clip:
 				ble		df_pre_dont_draw_floor
 
 				move.w	d1,d0					; current line
-				bne.s	.notzero
+				bne.s	.not_zero
 
 				moveq	#1,d0					; at least start at line 1 ?!
 												; We later divide  by d0, so make sure its not 0
-.notzero:
+.not_zero:
 				muls	draw_ScanlineStep_w,d1
 				add.l	d1,a6					; renderbuffer start address
 				move.l	Draw_PaletteShadeTablePtr_l,a1
@@ -1195,8 +1181,8 @@ df_done_clip:
 				lea		draw_FloorLine,a5 ; This function ptr has been stored by the very outermost
 				move.w	#2,draw_ToNextLine_w			; lefttab/righttab advance?
 
-				;double height rendering
-pix2h:
+df_DoubleHeightPixels:
+				; Low res Nx2 line rendering
 				tst.b	draw_UseGouraudFlats_b
 				bne		df_do_gouraud_floor
 
@@ -1540,14 +1526,14 @@ draw_Distance_l:		dc.l	0
 draw_FloorLine:
 				move.l	Draw_FloorTexturesPtr_l,a0
 				adda.w	df_FloorTextureIndex_w,a0
-				move.w	lighttype,d1
+				move.w	df_LightType_w,d1
 				move.l	d0,draw_Distance_l					; df_ViewToFloorDist_w*64 * 256 / firstline
 				move.l	d0,d2					;
 ;				********************
 ;* Old version
 				asr.l	#2,d2
 				asr.l	#8,d2					; df_ViewToFloorDist_w / 1024
-				add.w	#5,d1					; add 5 to lighttype?!
+				add.w	#5,d1					; add 5 to df_LightType_w?!
 				add.w	d2,d1					; clamp lighting on the line
 				bge.s	.fixedbright
 
