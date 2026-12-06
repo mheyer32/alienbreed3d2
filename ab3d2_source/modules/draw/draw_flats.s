@@ -849,7 +849,7 @@ df_past_sides:
 				add.w	SMALLIT,d6
 				move.w	d6,scaleval
 				move.w	(a0)+,d6
-				move.w	d6,whichtile
+				move.w	d6,df_FloorTextureIndex_w
 				move.w	(a0)+,d6
 				add.w	Zone_Bright_w,d6
 				move.w	d6,lighttype
@@ -1350,29 +1350,29 @@ df_do_floor_gouraud:
 				moveq	#0,d6
 				addq	#1,d2
 				cmp.w	d3,d2
-				ble		df_no_draw_line_gouraud
+				ble		.df_no_draw_line_gouraud
 
 				cmp.w	d4,d2
-				ble.s	df_no_clip_right_gouraud
+				ble.s	.df_no_clip_right_gouraud
 
 				move.w	d4,d2
 
-df_no_clip_right_gouraud:
+.df_no_clip_right_gouraud:
 				move.w	(a4),d1
 				cmp.w	d4,d1
-				bge		df_no_draw_line_gouraud
+				bge		.df_no_draw_line_gouraud
 
 				cmp.w	d3,d1
-				bge.s	df_no_clip_left_gouraud
+				bge.s	.df_no_clip_left_gouraud
 
 				move.w	d3,d6
 				subq	#1,d6
 				sub.w	d1,d6
 				move.w	d3,d1
 
-df_no_clip_left_gouraud:
+.df_no_clip_left_gouraud:
 				cmp.w	d1,d2
-				ble		df_no_draw_line_gouraud
+				ble		.df_no_draw_line_gouraud
 
 				move.w	d1,leftedge
 				move.w	d2,rightedge
@@ -1463,12 +1463,12 @@ df_no_clip_left_gouraud:
 				move.l	Draw_PaletteShadeTablePtr_l,a1
 				add.l	#256*32,a1
 				move.l	Draw_FloorTexturesPtr_l,a0
-				adda.w	whichtile,a0
+				adda.w	df_FloorTextureIndex_w,a0
 				jsr		df_past_floor_bright
 
 				movem.l	(a7)+,d0/d7/a2/a4/a5/a6
 
-df_no_draw_line_gouraud:
+.df_no_draw_line_gouraud:
 				sub.w	#1,df_DistToBottom_w
 				move.w	draw_ScanlineStep_w(pc),d3
 				adda.w	d3,a6
@@ -1483,11 +1483,7 @@ df_no_draw_line_gouraud:
 
 df_pre_dont_draw_floor_gouraud:
 				move.l	(a7)+,a0
-
-df_dont_draw_floor_gouraud:
 				rts
-
-;REFPTR:			dc.l	0
 
 
 ; Gouraud floor line drawing
@@ -1502,10 +1498,6 @@ df_do_floor_no_clip_gouraud:
 				sub.w	d1,d2
 				move.l	a2,d6
 
-;				asl.l	#2,d6
-;				ext.l	d0
-;				divs.l	d0,d6
-
 				asr.l	#4,d6
 				mulu.w	OneOverN_vw(pc,d0.w*2),d6
 				asr.l	#8,d6	; from n << 20 down to n << 8
@@ -1513,9 +1505,6 @@ df_do_floor_no_clip_gouraud:
 				move.l	d6,d5
 				asr.l	#7,d5
 				asr.l	#2,d5
-; addq #5,d5
-; add.w lighttype,d5
-
 				moveq	#0,d1
 				moveq	#0,d3
 				move.w	LeftBrightTable_vw-LeftSideTable_vw(a4),d1
@@ -1524,7 +1513,6 @@ df_do_floor_no_clip_gouraud:
 
 				moveq	#0,d1
 .okbl:
-; asr.w #1,d1
 				cmp.w	#30,d1
 				ble.s	.okdl
 
@@ -1535,8 +1523,8 @@ df_do_floor_no_clip_gouraud:
 				add.w	d5,d3
 				bge.s	.okbr
 				moveq	#0,d3
+
 .okbr:
-; asr.w #1,d3
 				cmp.w	#30,d3
 				ble.s	.okdr
 
@@ -1558,16 +1546,13 @@ df_do_floor_no_clip_gouraud:
 				move.l	Draw_PaletteShadeTablePtr_l,a1
 				add.l	#256*32,a1
 				move.l	Draw_FloorTexturesPtr_l,a0
-				adda.w	whichtile,a0
+				adda.w	df_FloorTextureIndex_w,a0
 				jsr		df_past_floor_bright
 
 				movem.l	(a7)+,d0/d7/a2/a4/a5/a6
 				sub.w	#1,df_DistToBottom_w
 				move.w	draw_ScanlineStep_w(pc),d3
 				adda.w	d3,a6
-; ext.l d3
-; sub.l d3,REFPTR
-
 				move.w	draw_ToNextLine_w,d3
 				add.w	d3,a4
 				asr.w	#1,d3
@@ -1591,20 +1576,17 @@ drawit:
 ***************************
 
 
-tstwhich:		dc.w	0
-whichtile:		dc.w	0
-leftedge:		dc.w	0
-rightedge:		dc.w	0
-
-;rndpt:			dc.l	rndtab
-
-draw_Distance_l:			dc.l	0
+tstwhich:				dc.w	0
+df_FloorTextureIndex_w:	dc.w	0
+leftedge:				dc.w	0
+rightedge:				dc.w	0
+draw_Distance_l:		dc.l	0
 
 ********************************************************************************
 				; Draw one floor line
 draw_FloorLine:
 				move.l	Draw_FloorTexturesPtr_l,a0
-				adda.w	whichtile,a0
+				adda.w	df_FloorTextureIndex_w,a0
 				move.w	lighttype,d1
 				move.l	d0,draw_Distance_l					; df_ViewToFloorDist_w*64 * 256 / firstline
 				move.l	d0,d2					;
@@ -1809,16 +1791,11 @@ df_scale_prog:
 df_no_mult_left:		;		final					start coordinate in floor texture space
 				move.w	d4,startsmoothx
 				move.w	d5,startsmoothz
-
 				asr.l	#8,d4					;  s / 256
 				asl.l	#8,d5					;  t * 256
-
 				move.w	d4,d5					; move s into lower half of t
-
 				asr.l	#7,d1					; ds/dx / 128 = ds/dx << 8
 				asr.l	#7,d2					; dt/dx / 128 = dt/dx << 8
-; divs.l #3,d1
-; divs.l #3,d2
 
 df_done_all_mult:
 
@@ -1826,7 +1803,6 @@ df_done_all_mult:
 				move.w	d2,a5
 
 				asl.l	#8,d2					;  dt/dx << 16
-; and.w #%0011111100000000,d2
 				asr.l	#8,d1					;  ds/dx
 				move.w	d1,d2					;  move ds/dx into lower half of dt/dx
 
@@ -1837,9 +1813,9 @@ df_done_all_mult:
 				;beq.s	.nodoub
 				bra.s	.nodoub
 
+; Unreachable without double width
 				; old doublewidth rendering
 				and.b	#$fe,d6					; remove LSB in lower 8 bit, only draw even columns?
-
 				move.w	d6,a2
 				moveq	#0,d0
 				move.w	rightedge(pc),d3
@@ -1885,7 +1861,7 @@ ordinary:
 draw_UseGouraudFlats_b:		dc.w	0
 
 				align 4
-df_back_before:
+df_back_before: ; we branch backwards to get here.
 				and.w	d1,d5
 				move.b	(a0,d5.w*4),d0
 				add.w	a4,d3
@@ -1905,6 +1881,7 @@ df_across_screen:
 				addq	#4,a3
 				dbcs	d7,df_across_screen
 				dbcc	d7,df_back_before
+
 past1:
 				bcc.s	df_goto_across
 
@@ -1915,7 +1892,9 @@ past1:
 .notdoneyet:
 				cmp.w	#32,d7
 				ble.s	.notoowide
+
 				move.w	#32,d7
+
 .notoowide:
 				sub.w	d7,d4
 				addq	#4,a3
@@ -1928,15 +1907,15 @@ df_goto_across:
 				move.w	d4,d7
 				bne.s	.notdoneyet
 				rts
-.notdoneyet:
 
+.notdoneyet:
 				cmp.w	#32,d7
 				ble.s	.notoowide
 				move.w	#32,d7
+
 .notoowide
 				sub.w	d7,d4
 				addq	#4,a3
-
 				dbra	d7,df_across_screen
 				rts
 
@@ -1958,11 +1937,11 @@ df_gouraud_floor_double:
 				move.w	brightspd,d1
 				add.w	d1,d1
 				add.l	d2,d2
-
 				move.w	d7,d3
 				asr.w	#1,d7
 				btst	#0,d3
 				beq.s	.nosingle1
+
 				move.w	d5,d3
 				move.l	d5,d6
 				lsr.w	#8,d3
@@ -1980,6 +1959,7 @@ df_gouraud_floor_double:
 				asr.w	#1,d7
 				btst	#0,d3
 				beq.s	.nosingle2
+
 				move.w	d5,d3
 				move.l	d5,d6
 				lsr.w	#8,d3
@@ -2060,19 +2040,18 @@ df_gouraud_floor_double:
 
 				move.w	d4,d7
 				bne.s	.notdoneyet
-				move.l	d0,leftbright
 
+				move.l	d0,leftbright
 				rts
 
 .notdoneyet:
 				cmp.w	#32,d7
 				ble.s	.notoowide
+
 				move.w	#32,d7
-.notoowide
+.notoowide:
 				sub.w	d7,d4
 				addq	#4,a3
-
-; dbra d7,backbeforegour
 				rts
 
 				align 4
@@ -2094,14 +2073,11 @@ draw_WaterFramePtr_l:		dc.l	draw_WaterFrames_vb
 
 
 wateroff:		dc.l	0
-
 wtan:			dc.w	0
 
 draw_WaterSurface:
 				move.l	d1,d4
-
 				add.l	wateroff,d5
-
 				move.l	Draw_PaletteShadeTablePtr_l,a1
 				add.l	#256*16,a1 ; halfway into the glare shade table
 				move.l	draw_Distance_l,d0
@@ -2110,7 +2086,6 @@ draw_WaterSurface:
 				;sf		d0
 
 				and.l	#$3f00,d0
-
 				add.w	d0,d0
 				cmp.w	#5*512,d0
 				blt.s	.notoowater
@@ -2144,23 +2119,24 @@ oknotoffbototot:
 
 				tst.b	Vid_DoubleHeight_b
 				beq.s	.nodoub
-				and.b	#$fe,d0
-.nodoub:
 
+				and.b	#$fe,d0
+
+.nodoub:
 				muls	#SCREEN_WIDTH,d0
 				tst.b	df_FlatIsAbove_w
-				beq.s	nonnnnneg
+				beq.s	.not_above
+
 				neg.l	d0
 
-nonnnnneg:
-
+.not_above:
 				move.l	d0,a6
 				move.l	draw_WaterFramePtr_l,a0
 				move.w	startsmoothx,d3
-				dbra	d7,acrossscrnw
+				dbra	d7,.across_screen
 				rts
 
-backbeforew:
+.back_before:
 				and.w	d1,d5
 				move.w	(a0,d5.w*4),d0
 				add.w	d0,d0
@@ -2168,11 +2144,11 @@ backbeforew:
 				move.b	(a1,d0.w),(a3)+
 				add.w	a4,d3
 				addx.l	d6,d5
-				dbcs	d7,acrossscrnw
-				dbcc	d7,backbeforew
+				dbcs	d7,.across_screen
+				dbcc	d7,.back_before
 				rts
 
-acrossscrnw:
+.across_screen:
 				move.w	d5,d3
 				move.l	d5,d6
 				lsr.w	#8,d3
@@ -2184,7 +2160,7 @@ acrossscrnw:
 				move.b	(a3,a6.w),d0
 				and.l	d4,d5
 				move.b	(a1,d0.w),(a3)+
-				dbra	d7,acrossscrnw
+				dbra	d7,.across_screen
 				rts
 
 
@@ -2196,15 +2172,14 @@ draw_WaterSurfaceDouble:
 				move.l	draw_Distance_l,d0
 				asr.l	#2,d0
 				sf		d0
-
 				add.w	d0,d0
 				cmp.w	#9*512,d0
 				blt.s	.notoowater
+
 				move.w	#9*512,d0
+
 .notoowater:
-
 				adda.w	d0,a1
-
 				move.l	draw_Distance_l,d0
 				asl.w	#7,d0
 				add.w	wtan,d0
@@ -2212,7 +2187,6 @@ draw_WaterSurfaceDouble:
 				move.l	#SinCosTable_vw,a0
 				move.w	(a0,d0.w),d0
 				ext.l	d0
-
 				move.l	draw_Distance_l,d3
 				add.w	#300,d3
 				divs	d3,d0
@@ -2232,24 +2206,25 @@ draw_WaterSurfaceDouble:
 
 				tst.b	Vid_DoubleHeight_b
 				beq.s	.nodoub
-				and.b	#$fe,d0
-.nodoub:
 
+				and.b	#$fe,d0
+
+.nodoub:
 				muls	#SCREEN_WIDTH,d0
 				tst.b	df_FlatIsAbove_w
-				beq.s	.nonnnnneg
+				beq.s	.not_above
+
 				neg.l	d0
 
-.nonnnnneg:
+.not_above:
 				move.l	d0,a6
 				move.l	draw_WaterFramePtr_l,a0
 				add.l	d2,d2
 				move.w	startsmoothx,d3
-				dbra	d7,acrossscrnwD
+				dbra	d7,.across_screen
 				rts
 
-
-acrossscrnwD:
+.across_screen:
 				move.w	d5,d3
 				move.l	d5,d6
 				lsr.w	#8,d3
@@ -2261,7 +2236,7 @@ acrossscrnwD:
 				move.b	(a3,a6.w),d0
 				and.l	d4,d5
 				move.w	(a1,d0.w),(a3)+
-				dbra	d7,acrossscrnwD
+				dbra	d7,.across_screen
 				rts
 
 
