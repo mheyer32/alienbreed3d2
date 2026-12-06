@@ -13,15 +13,17 @@ df_check_for_water:
 				cmp.w	Draw_CurrentZone_w,d7
 				bne.s	.not_water
 
-				move.b	#$f,draw_FillScreenWater_b
+				;move.b	#$f,draw_FillScreenWater_b
+				st      draw_FillScreenWater_b
 
 .not_water:
 				move.w	(a0)+,d6		 ; # sides-1
 				lea		10(a0,d6.w*2),a0 ; 2*(sides-1) + 10
 				rts
 
-
+; Main Entry Point
 Draw_Flats:
+; d0 contains the type (floor/roof)
 ; a5
 ;* If D0 =1 then its a floor otherwise (=2) it's
 ;* a roof.
@@ -80,7 +82,8 @@ df_above_player:
 				cmp.w	Draw_CurrentZone_w,d7
 				bne.s	.not_water
 
-				move.b	#$f,draw_FillScreenWater_b
+				;move.b	#$f,draw_FillScreenWater_b
+				st      draw_FillScreenWater_b
 
 				; Is above camera
 .not_water:
@@ -170,17 +173,19 @@ df_not_below:
 
 				move.w	(a2,d0.w*2),d3			; fetch projected X coordinate
 				cmp.w	Draw_LeftClip_w,d3
-				bgt.s	.nol					; right of left clip
+				bgt.s	.no_left_clip_needed					; right of left clip
+
 				st		d4
 				st		df_ClippingRequired_b
 				bra.s	.nos
-.nol:
+
+.no_left_clip_needed:
 				cmp.w	Draw_RightClip_w,d3
-				blt.s	.nor					; left of right clip
+				blt.s	.no_right_clip_needed					; left of right clip
 				st		d6
 				st		df_ClippingRequired_b
 				bra.s	.nos
-.nor:
+.no_right_clip_needed:
 				st		d5
 .nos:
 				bra		.cantell
@@ -326,7 +331,7 @@ df_line_clipped:
 				sub.w	d1,d3					; dy
 				sub.w	d0,d2					; dx
 
-				blt		.linegoingleft
+				blt		.line_going_left
 
 				ext.l	d2
 				divs	d3,d2
@@ -340,25 +345,24 @@ df_line_clipped:
 				addq	#1,d1					; dx/dy + 1
 
 				; Is this "drawing" left line into a buffer, using bresenham, storing the X values into a3
-.pixlopright:
+.pixel_loop_right:
 				move.w	d0,(a3)+				; store x in left side entry buffer
 				sub.w	d2,d4					; dy - (dx mod dy)
-				bge.s	.nobigstep
+				bge.s	.no_big_step_right
 				add.w	d1,d0
 				add.w	d3,d4
-				dbra	d5,.pixlopright
+				dbra	d5,.pixel_loop_right
 				bra		df_line_flat
 
-.nobigstep:
+.no_big_step_right:
 				add.w	d6,d0
-				dbra	d5,.pixlopright
+				dbra	d5,.pixel_loop_right
 				bra		df_line_flat
 
 			; line is  now in (d0/d1 )(d2/d3)  x/y
 			; now "draw" the projected line into the line buffer which stores X
 			; values
-.linegoingleft:
-
+.line_going_left:
 				neg.w	d2						; dx = -dx
 
 				ext.l	d2
@@ -373,19 +377,19 @@ df_line_clipped:
 				move.w	d6,d1
 				addq	#1,d1
 
-.pixlopleft:
+.pixel_loop_left:
 				sub.w	d2,d4
-				bge.s	.nobigstepl
+				bge.s	.no_big_step_left
 				sub.w	d1,d0
 				add.w	d3,d4
 				move.w	d0,(a3)+				;  store left side entry
-				dbra	d5,.pixlopleft
+				dbra	d5,.pixel_loop_left
 				bra		df_line_flat
 
-.nobigstepl:
+.no_big_step_left:
 				sub.w	d6,d0
 				move.w	d0,(a3)+				; store left side entry
-				dbra	d5,.pixlopleft
+				dbra	d5,.pixel_loop_left
 				bra		df_line_flat
 
 ; Is this "drawing" right line into a buffer, storing the X values into a3
@@ -403,7 +407,7 @@ df_line_on_right:
 .no_new_bottom:
 				sub.w	d1,d3					; dy
 				sub.w	d0,d2					; dx
-				blt		.linegoingleft
+				blt		.line_going_left
 ; addq #1,d0
 				ext.l	d2
 				divs	d3,d2
@@ -416,22 +420,22 @@ df_line_on_right:
 				move.w	d6,d1
 				addq	#1,d1
 
-.pixlopright:
+.pixel_loop_right:
 				sub.w	d2,d4
-				bge.s	.nobigstep
+				bge.s	.no_big_step_right
 				add.w	d1,d0
 				add.w	d3,d4
 				move.w	d0,(a3)+				; store right entry
-				dbra	d5,.pixlopright
+				dbra	d5,.pixel_loop_right
 				bra		df_line_flat
 
-.nobigstep:
+.no_big_step_right:
 				add.w	d6,d0
 				move.w	d0,(a3)+				; store right entry
-				dbra	d5,.pixlopright
+				dbra	d5,.pixel_loop_right
 				bra		df_line_flat
 
-.linegoingleft:
+.line_going_left:
 ; addq #1,d0
 				neg.w	d2
 
@@ -446,18 +450,18 @@ df_line_on_right:
 				move.w	d6,d1
 				addq	#1,d1
 
-.pixlopleft:
+.pixel_loop_left:
 				move.w	d0,(a3)+
 				sub.w	d2,d4
-				bge.s	.nobigstepl
+				bge.s	.no_big_step_left
 				sub.w	d1,d0
 				add.w	d3,d4
-				dbra	d5,.pixlopleft
+				dbra	d5,.pixel_loop_left
 				bra		df_line_flat
 
-.nobigstepl:
+.no_big_step_left:
 				sub.w	d6,d0
-				dbra	d5,.pixlopleft
+				dbra	d5,.pixel_loop_left
 
 df_line_flat:
 
@@ -626,7 +630,7 @@ df_line_not_flat_gouraud:
 				sub.w	d1,d3					; dy
 				sub.w	d0,d2					; dx
 
-				blt		.linegoingleft
+				blt		.line_going_left
 
 				ext.l	d2
 				divs	d3,d2
@@ -651,25 +655,25 @@ df_line_not_flat_gouraud:
 				asl.l	#6,d2
 				swap	d1
 
-.pixlopright:
+.pixel_loop_right:
 				move.w	d0,(a3)+				; store left side entry
 				swap	d1
 				move.w	d1,(a4)+				; store left side entry brightness
 				swap	d1
 				add.l	d2,d1
 				sub.w	a5,d4
-				bge.s	.nobigstep
+				bge.s	.no_big_step_right
 				add.w	a6,d0
 				add.w	d3,d4
-				dbra	d5,.pixlopright
+				dbra	d5,.pixel_loop_right
 				bra		df_line_flat_gouraud
 
-.nobigstep:
+.no_big_step_right:
 				add.w	d6,d0
-				dbra	d5,.pixlopright
+				dbra	d5,.pixel_loop_right
 				bra		df_line_flat_gouraud
 
-.linegoingleft:
+.line_going_left:
 				neg.w	d2
 				ext.l	d2
 				divs	d3,d2
@@ -694,23 +698,23 @@ df_line_not_flat_gouraud:
 				asl.l	#6,d2
 				swap	d1
 
-.pixlopleft:
+.pixel_loop_left:
 				swap	d1
 				move.w	d1,(a4)+				; store right side entry brightness
 				swap	d1
 				add.l	d2,d1
 				sub.w	a5,d4
-				bge.s	.nobigstepl
+				bge.s	.no_big_step_left
 				sub.w	a6,d0
 				add.w	d3,d4
 				move.w	d0,(a3)+				; store left side entry
-				dbra	d5,.pixlopleft
+				dbra	d5,.pixel_loop_left
 				bra		df_line_flat_gouraud
 
-.nobigstepl:
+.no_big_step_left:
 				sub.w	d6,d0
 				move.w	d0,(a3)+				; store left side entry
-				dbra	d5,.pixlopleft
+				dbra	d5,.pixel_loop_left
 				bra		df_line_flat_gouraud
 
 df_line_on_right_gouraud:
@@ -730,7 +734,7 @@ df_line_on_right_gouraud:
 .no_new_bottom:
 				sub.w	d1,d3					; dy
 				sub.w	d0,d2					; dx
-				blt		.linegoingleft
+				blt		.line_going_left
 ; addq #1,d0
 				ext.l	d2
 				divs	d3,d2
@@ -755,26 +759,26 @@ df_line_on_right_gouraud:
 				asl.l	#6,d2
 				swap	d1
 
-.pixlopright:
+.pixel_loop_right:
 				swap	d1
 				move.w	d1,(a4)+				; store right side brightness entry
 				swap	d1
 				add.l	d2,d1
 				sub.w	a5,d4
-				bge.s	.nobigstep
+				bge.s	.no_big_step_right
 				add.w	a6,d0
 				add.w	d3,d4
 				move.w	d0,(a3)+				; store right side entry
-				dbra	d5,.pixlopright
+				dbra	d5,.pixel_loop_right
 				bra		df_line_flat_gouraud
 
-.nobigstep:
+.no_big_step_right:
 				add.w	d6,d0
 				move.w	d0,(a3)+				;  store right side entry
-				dbra	d5,.pixlopright
+				dbra	d5,.pixel_loop_right
 				bra		df_line_flat_gouraud
 
-.linegoingleft:
+.line_going_left:
 ; addq #1,d0
 				neg.w	d2
 				ext.l	d2
@@ -800,23 +804,23 @@ df_line_on_right_gouraud:
 				asl.l	#6,d2
 				swap	d1
 
-.pixlopleft:
+.pixel_loop_left:
 				swap	d1
 				move.w	d1,(a4)+				; store left entry brightness
 				swap	d1
 				add.l	d2,d1
 				move.w	d0,(a3)+				; store left entry x
 				sub.w	a5,d4
-				bge.s	.nobigstepl
+				bge.s	.no_big_step_left
 
 				sub.w	a6,d0
 				add.w	d3,d4
-				dbra	d5,.pixlopleft
+				dbra	d5,.pixel_loop_left
 				bra		df_line_flat_gouraud
 
-.nobigstepl:
+.no_big_step_left:
 				sub.w	d6,d0
-				dbra	d5,.pixlopleft
+				dbra	d5,.pixel_loop_left
 
 df_line_flat_gouraud:
 df_both_behind_gouraud:
@@ -902,8 +906,7 @@ df_ground_floor:
 				asr.l	#1,d6
 				asr.l	#1,d7
 
-
-.donsht:
+;.donsht:
 				move.w	scaleval(pc),d3			; FIMXE: is this an opportunity to scale for Vid_DoubleWidth_b/Vid_DoubleHeight_b?
 				beq.s	.samescale
 				bgt.s	.scaledown
@@ -983,11 +986,11 @@ df_past_scale:
 
 				move.w	Vid_ViewHorizonY_w,d7
 				btst	#0,d7
-				bne.s	.evenMiddleRoof
+				bne.s	.even_middle_roof
 
 				sub.w	#SCREEN_WIDTH,a6			; with regular nx1 rendering, we usually start at an odd line for ceiling rendering
 
-.evenMiddleRoof:
+.even_middle_roof:
 				subq	#1,d7
 				sub.w	d1,d7
 				move.w	d7,df_DistToBottom_w
@@ -1003,11 +1006,11 @@ df_past_scale:
 				blt		df_pre_dont_draw_floor		; bottom_of_floor < (Vid_ViewHorizonY_w-draw_BottomClip_w) ?
 
 				cmp.w	d4,d1
-				bge.s	.nocliptoproof			; top_of_floor >= (Vid_ViewHorizonY_w-draw_BottomClip_w)  ?
+				bge.s	.no_clip_top_roof			; top_of_floor >= (Vid_ViewHorizonY_w-draw_BottomClip_w)  ?
 
 				move.w	d4,d1					; clip top_of_floor to (Vid_ViewHorizonY_w-draw_BottomClip_w)
 
-.nocliptoproof:
+.no_clip_top_roof:
 				cmp.w	d3,d7
 				blt		.df_done_clip
 
@@ -1021,11 +1024,11 @@ df_past_scale:
 				move.w	Vid_BottomY_w,d7
 				move.w	Vid_ViewHorizonY_w,d4
 				btst	#0,d4
-				beq.s	.evenMiddleFloor
+				beq.s	.even_middle_floor
 
 				add.w	#SCREEN_WIDTH,a6
 
-.evenMiddleFloor:
+.even_middle_floor:
 				sub.w	d4,d7
 				subq	#1,d7
 				sub.w	d1,d7
@@ -1039,11 +1042,11 @@ df_past_scale:
 				move.w	draw_TopClip_w,d3
 				sub.w	Vid_ViewHorizonY_w,d3
 				cmp.w	d3,d1
-				bge.s	.nocliptopfloor			; top >= (draw_TopClip_w - Vid_ViewHorizonY_w)
+				bge.s	.no_clip_top_floor			; top >= (draw_TopClip_w - Vid_ViewHorizonY_w)
 
 				move.w	d3,d1					; clip top_of_floor to (draw_TopClip_w - Vid_ViewHorizonY_w)
 
-.nocliptopfloor:
+.no_clip_top_floor:
 				cmp.w	d3,d7
 				ble		df_pre_dont_draw_floor		; (bottom) <= (draw_TopClip_w - Vid_ViewHorizonY_w) : bottom <= draw_TopClip_w (bottom of floor above draw_TopClip_w)
 
@@ -1068,12 +1071,12 @@ df_past_scale:
 ;***************************************************************
 ;could this be screen width * 0.33333 ?
 				tst.b	Vid_FullScreen_b
-				beq.s .smallscreen
+				beq.s .small_screen
 
 				muls	#107,d0
-				bra	.fullscreen
+				bra	.full_screen
 
-.smallscreen:
+.small_screen:
 				; FIXME: why muls here? Is this addressing the floor tile row?
 				IFD OPT060
 				muls.w	#64,d0
@@ -1082,7 +1085,7 @@ df_past_scale:
 				lsl.l	#6,d0
 				ENDC
 
-.fullscreen:
+.full_screen:
 ;***************************************************************
 				move.l	d0,a2					; a2
 				move.w	d1,d0
@@ -1125,11 +1128,11 @@ pix1h:
 				blt		df_pre_dont_draw_floor		; bottom >= Vid_ViewHorizonY_w - bottomclip
 
 				cmp.w	d4,d1
-				bge.s	.nocliptoproof			F; top >= Vid_ViewHorizonY_w - bottomclip
+				bge.s	.no_clip_top_roof			F; top >= Vid_ViewHorizonY_w - bottomclip
 
 				move.w	d4,d1					; top = Vid_ViewHorizonY_w - bottomclip
 
-.nocliptoproof:
+.no_clip_top_roof:
 				cmp.w	d3,d7
 				blt		df_done_clip
 
@@ -1151,11 +1154,11 @@ df_clip_floor:
 				move.w	draw_TopClip_w,d3
 				sub.w	Vid_ViewHorizonY_w,d3
 				cmp.w	d3,d1
-				bge.s	.nocliptopfloor			; top >= (draw_TopClip_w - Vid_ViewHorizonY_w)
+				bge.s	.no_clip_top_floor			; top >= (draw_TopClip_w - Vid_ViewHorizonY_w)
 
 				move.w	d3,d1					; top =  (draw_TopClip_w - Vid_ViewHorizonY_w)
 
-.nocliptopfloor:
+.no_clip_top_floor:
 				cmp.w	d3,d7
 				ble		df_pre_dont_draw_floor		; bottom <=  (draw_TopClip_w - Vid_ViewHorizonY_w)
 
@@ -1172,12 +1175,12 @@ df_done_clip:
 ;***************************************************************
 ;could this be screen width * 0.33333 ?
 				tst.b	Vid_FullScreen_b
-				beq.s .smallscreen
+				beq.s .small_screen
 
 				muls	#107,d0
-				bra	.fullscreen
+				bra	.full_screen
 
-.smallscreen:
+.small_screen:
 				; FIXME: why muls here? Is this addressing the floor tile row?
 				IFD OPT060
 				muls	#64,d0
@@ -1185,7 +1188,7 @@ df_done_clip:
 				ext.l	d0
 				lsl.l	#6,d0
 				ENDC
-.fullscreen:
+.full_screen:
 ;***************************************************************
 
 				move.l	d0,a2
@@ -2003,11 +2006,11 @@ df_gouraud_floor_double:
 .nosingle2:
 				move.l	d5,d6
 				swap	d6
-				dbra	d7,df_across_screen_gouraud_double
+				dbra	d7,.across_screen
 				rts
 
 				align 4
-df_across_screen_gouraud_double:
+.across_screen:
 				move.w	d5,d3
 				lsr.w	#8,d3
 				move.b	d3,d6
@@ -2052,7 +2055,7 @@ df_across_screen_gouraud_double:
 				move.l	d5,d6
 				swap	d6
 				move.w	(a1,d3.w),(a3)+
-				dbra	d7,df_across_screen_gouraud_double
+				dbra	d7,.across_screen
 				rts
 
 				move.w	d4,d7
