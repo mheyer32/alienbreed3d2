@@ -1,9 +1,9 @@
 ; Generic Gouraud Floor Routine
 
 draw_GoraudFloor:
-				move.w	leftbright,d0
+				move.w	df_LeftBright_w,d0
 				move.l	d1,d4
-				move.w	brightspd,d1
+				move.w	df_BrightStep_w,d1
 
 				move.w	d7,d3
 				asr.w	#1,d7

@@ -1196,26 +1196,26 @@ df_do_floor:
 				move.w	RightSideTable_vw-LeftSideTable_vw(a4),d2 ; get rightside of line
 				addq	#1,d2					; why? Is the right side X not inclusive?
 				cmp.w	d3,d2					; does this make sense?
-				ble.s	df_no_draw_line				; rightside <= Draw_LeftClip_w?
+				ble.s	.df_no_draw_line				; rightside <= Draw_LeftClip_w?
 
 				cmp.w	d4,d2
-				ble.s	df_no_clip_right				; Draw_RightClip_w <= rightside?
+				ble.s	.df_no_clip_right				; Draw_RightClip_w <= rightside?
 
 				move.w	d4,d2					; clip rightside to Draw_RightClip_w
 
-df_no_clip_right:
+.df_no_clip_right:
 				move.w	(a4),d1					; leftside x
 				cmp.w	d4,d1
-				bge.s	df_no_draw_line				; leftside >= Draw_RightClip_w?
+				bge.s	.df_no_draw_line				; leftside >= Draw_RightClip_w?
 
 				cmp.w	d3,d1
-				bge.s	df_no_clip_left				; leftside >= Draw_LeftClip_w
+				bge.s	.df_no_clip_left				; leftside >= Draw_LeftClip_w
 
 				move.w	d3,d1					; leftside = Draw_LeftClip_w
 
-df_no_clip_left:
+.df_no_clip_left:
 				cmp.w	d1,d2
-				ble.s	df_no_draw_line				; rightside <= leftside?
+				ble.s	.df_no_draw_line				; rightside <= leftside?
 
 				move.w	d1,leftedge
 				move.w	d2,rightedge
@@ -1243,7 +1243,7 @@ df_no_clip_left:
 
 				movem.l	(a7)+,d0/d7/a2/a4/a5/a6
 
-df_no_draw_line:
+.df_no_draw_line:
 				sub.w	#1,df_DistToBottom_w
 				move.w	draw_ScanlineStep_w(pc),d3
 				adda.w	d3,a6
@@ -1369,7 +1369,7 @@ df_do_floor_gouraud:
 .okdr:
 				sub.w	d1,d3
 				asl.w	#8,d1
-				move.w	d1,leftbright
+				move.w	d1,df_LeftBright_w
 				swap	d3
 				tst.l	d3
 				bgt.s	.OKITSPOSALREADY
@@ -1389,16 +1389,16 @@ df_do_floor_gouraud:
 				add.w	#256*4,d6
 				asr.w	#2,d6
 				sf		d6
-				add.w	leftbright,d6
+				add.w	df_LeftBright_w,d6
 				bge.s	.oklbnn
 
 				moveq	#0,d6
 
 .oklbnn:
-				move.w	d6,leftbright
+				move.w	d6,df_LeftBright_w
 				ext.l	d3
 				asr.l	#2,d3
-				move.w	d3,brightspd
+				move.w	d3,df_BrightStep_w
 				move.l	a6,a3
 				movem.l	d0/d7/a2/a4/a5/a6,-(a7)
 				move.l	draw_Distance_l,d0
@@ -1472,12 +1472,12 @@ df_do_floor_no_clip_gouraud:
 .okdr:
 				sub.w	d1,d3
 				asl.w	#8,d1
-				move.w	d1,leftbright
+				move.w	d1,df_LeftBright_w
 				swap	d3
 				ext.l	d2
 				divs.l	d2,d3
 				asr.l	#8,d3
-				move.w	d3,brightspd
+				move.w	d3,df_BrightStep_w
 				move.l	a6,a3
 				movem.l	d0/d7/a2/a4/a5/a6,-(a7)
 				move.l	d6,d0
@@ -1852,8 +1852,8 @@ df_scale_prog:
 				rts
 
 				align 4
-leftbright:		dc.l  0
-brightspd:		dc.l  0
+df_LeftBright_w:		dc.l  0
+df_BrightStep_w:		dc.l  0
 
 				IFD OPT060
 				include "modules/draw/draw_floor_060.s"
@@ -1864,9 +1864,9 @@ brightspd:		dc.l  0
 				align 4
 
 df_gouraud_floor_double:
-				move.w	leftbright,d0
+				move.w	df_LeftBright_w,d0
 				move.l	d1,d4
-				move.w	brightspd,d1
+				move.w	df_BrightStep_w,d1
 				add.w	d1,d1
 				add.l	d2,d2
 				move.w	d7,d3
@@ -1973,7 +1973,7 @@ df_gouraud_floor_double:
 				move.w	d4,d7
 				bne.s	.not_done_yet
 
-				move.l	d0,leftbright
+				move.l	d0,df_LeftBright_w ; All other accesses are word sized, is d0 scaled?
 				rts
 
 .not_done_yet:
