@@ -127,7 +127,7 @@ df_not_below:
 				move	d6,d5
 				ext.l	d5
 				asl.l	#6,d5					; df_ViewToFloorDist_w << 6
-				move.l	d5,ypos					; ypos = df_ViewToFloorDist_w * 64
+				move.l	d5,df_YPos_l					; df_YPos_l = df_ViewToFloorDist_w * 64
 
 				;ext.l	d7
 				;divs.l	d7,d6					; d6 = (floorY - ViewerY) / (Y-clip to middleY)?
@@ -144,7 +144,7 @@ df_not_below:
 				cmp.l	#32767,d6
 				bgt		df_nothing_to_draw
 
-				move.w	d6,minz
+				move.w	d6,df_MinZ_w
 				move.w	d7,df_BottomLine_w
 
 ; Go round each point finding out
@@ -155,11 +155,10 @@ df_not_below:
 				move.w	(a0)+,d7				; number of sides
 				move.l	#Rotated_vl,a1
 				move.l	#OnScreen_vl,a2
-; move.l #NewCornerBuff,a3
 				moveq	#0,d4					; some points left to left clip
 				moveq	#0,d5					; some points fully between left and right clip
 				moveq	#0,d6					; some points right of right clip
-				sf		df_ClippingRequired_b				; some clipping will be necessary?
+				sf		df_ClippingRequired_b	; some clipping will be necessary?
 
 
 .corner_process_loop:
@@ -169,11 +168,11 @@ df_not_below:
 				move.w	(a0)+,d0				; point index
 				and.w	#$fff,d0
 				move.w	6(a1,d0.w*8),d1			; fetch prerotated point Z fractional part?
-				ble		.canttell
+				ble		.cant_tell
 
 				move.w	(a2,d0.w*2),d3			; fetch projected X coordinate
 				cmp.w	Draw_LeftClip_w,d3
-				bgt.s	.no_left_clip_needed					; right of left clip
+				bgt.s	.no_left_clip_needed	; right of left clip
 
 				st		d4
 				st		df_ClippingRequired_b
@@ -181,31 +180,34 @@ df_not_below:
 
 .no_left_clip_needed:
 				cmp.w	Draw_RightClip_w,d3
-				blt.s	.no_right_clip_needed					; left of right clip
+				blt.s	.no_right_clip_needed	; left of right clip
+
 				st		d6
 				st		df_ClippingRequired_b
 				bra.s	.nos
+
 .no_right_clip_needed:
 				st		d5
-.nos:
-				bra		.cantell
 
-.canttell:
+.nos:
+				bra		.can_tell
+
+.cant_tell:
 				st		d5
 				st		df_ClippingRequired_b
 
-.cantell:
+.can_tell:
 				dbra	d7,.corner_process_loop
 
 				move.l	(a7)+,a0
 				tst.b	d5						; if this is 0, none of the corner points were inside the clip region
-				bne.s	df_some_floor_to_draw
+				bne.s	.df_some_floor_to_draw
 				eor.b	d4,d6					; if some were left of left clip and the others right of right clip
 											; some floor covers the clip region
 											; only if they are all left or all right, nothing needs to be drawn
 				bne		df_nothing_to_draw
 
-df_some_floor_to_draw:
+.df_some_floor_to_draw:
 				DEV_CHECK_SET	SKIP_FLATS,df_nothing_to_draw
 				DEV_INC.w	VisibleFlats
 				tst.b	draw_UseGouraudFlats_b
@@ -218,9 +220,9 @@ df_some_floor_to_draw:
 				move.l	#OnScreen_vl,a2
 				move.w	(a0)+,d7				; no of sides
 
-; clip floor polygon against closest possible visible z (due to bottom/top clipping) "minz"
+; clip floor polygon against closest possible visible z (due to bottom/top clipping) "df_MinZ_w"
 sideloop:
-				move.w	minz,d6
+				move.w	df_MinZ_w,d6
 				move.w	(a0)+,d1				; floor line point indices
 				move.w	(a0),d3
 				and.w	#$fff,d1				; mod 4096 , why?
@@ -228,20 +230,20 @@ sideloop:
 
 				move.w	6(a1,d1*8),d4			; first z
 				cmp.w	d6,d4
-				bgt		df_first_in_front
+				bgt		.df_first_in_front
 
 				move.w	6(a1,d3*8),d5			; sec z
 				cmp.w	d6,d5
 				ble		df_both_behind
 
-** line must be on left and partially behind.
+				; line must be on left and partially behind.
 				sub.w	d5,d4					; dz
 				move.l	(a1,d1*8),d0			; first x
 				sub.l	(a1,d3*8),d0			; dx = first x - second x
 
 				asr.l	#7,d0					; dx << 9
 
-				sub.w	d5,d6					; distMinz = minz - z
+				sub.w	d5,d6					; distMinz = MinZ - z
 												; (projecting onto nearplane)
 
 				muls	d6,d0					; x' = dist * dx
@@ -250,67 +252,65 @@ sideloop:
 				asl.l	#7,d0
 
 				add.l	(a1,d3*8),d0			; x' = x + distMinz * dx/dz
-				move.w	minz,d4					; z' = minZ
+				move.w	df_MinZ_w,d4					; z' = MinZ
 				move.w	(a2,d3*2),d2
-				divs.w	d4,d0					; x' - x' / minz
+				divs.w	d4,d0					; x' - x' / MinZ
 				add.w	Vid_CentreX_w,d0
 
-				move.l	ypos,d3
+				move.l	df_YPos_l,d3
 				divs	d5,d3					; y2' = y2 / z2
 
 				move.w	df_BottomLine_w,d1
-				bra		df_line_clipped
+				bra		.df_line_clipped
 
-df_first_in_front:
+.df_first_in_front:
 				move.w	6(a1,d3*8),d5			; sec z
 				cmp.w	d6,d5
-				bgt		df_both_in_front
+				bgt		.df_both_in_front
 
-** line must be on right and partially behind.
+				; line must be on right and partially behind.
 				sub.w	d4,d5					; dz
 				move.l	(a1,d3*8),d2
 				sub.l	(a1,d1*8),d2			; dx
-				sub.w	d4,d6					; minz - z
+				sub.w	d4,d6					; df_MinZ_w - z
 
 				asr.l	#7,d2
 				muls	d6,d2					; new x coord
-				divs	d5,d2					; x ' = (dx >> 7) * (minz - z) / dz
+				divs	d5,d2					; x ' = (dx >> 7) * (MinZ - z) / dz
 				ext.l	d2
 
 				asl.l	#7,d2					; x' >> 7
 				add.l	(a1,d1*8),d2			; x ' = x1 + x'
 
-				move.w	minz,d5
+				move.w	df_MinZ_w,d5
 				move.w	(a2,d1*2),d0
 				divs	d5,d2
 				add.w	Vid_CentreX_w,d2
-				move.l	ypos,d1
+				move.l	df_YPos_l,d1
 				divs	d4,d1
 				move.w	df_BottomLine_w,d3
-				bra		df_line_clipped
+				bra		.df_line_clipped
 
-df_both_in_front:
-
-* Also, usefully enough, both are on-screen
-* so no bottom clipping is needed.
-
+.df_both_in_front:
+				; Also, usefully enough, both are on-screen
+				; so no bottom clipping is needed.
 				move.w	(a2,d1*2),d0			; first x
 				move.w	(a2,d3*2),d2			; second x
-				move.l	ypos,d1
+				move.l	df_YPos_l,d1
 				move.l	d1,d3
-				divs	d4,d1					; ypos / first z
-				divs	d5,d3					; ypos / second z
+				divs	d4,d1					; YPos / first z
+				divs	d5,d3					; YPos / second z
 
 				; line is  now in (d0/d1 )(d2/d3)  x/y
 				; now "draw" the projected line into the line buffer which stores X
 				; values
-df_line_clipped:
+.df_line_clipped:
 				move.l	#RightSideTable_vw,a3
 				cmp.w	d1,d3
 				beq		df_line_flat				; if line is flat, skip
 
 				st		drawit
-				bgt		df_line_on_right
+				bgt		.df_line_on_right
 				move.l	#LeftSideTable_vw,a3
 
 				; switch points to make line sloped downwards
@@ -326,8 +326,8 @@ df_line_clipped:
 				cmp.w	bottom(pc),d3
 				ble.s	.no_new_bottom
 				move.w	d3,bottom
-.no_new_bottom:
 
+.no_new_bottom:
 				sub.w	d1,d3					; dy
 				sub.w	d0,d2					; dx
 
@@ -393,50 +393,48 @@ df_line_clipped:
 				bra		df_line_flat
 
 ; Is this "drawing" right line into a buffer, storing the X values into a3
-df_line_on_right:
+.df_line_on_right:
 				lea		(a3,d1*2),a3			;right line entry start
 
 				cmp.w	top(pc),d1
-				bge.s	.no_new_top
+				bge.s	.no_new_top_2
 				move.w	d1,top
-.no_new_top:
+.no_new_top_2:
 				cmp.w	bottom(pc),d3
-				ble.s	.no_new_bottom
+				ble.s	.no_new_bottom_2
 				move.w	d3,bottom
 
-.no_new_bottom:
+.no_new_bottom_2:
 				sub.w	d1,d3					; dy
 				sub.w	d0,d2					; dx
-				blt		.line_going_left
-; addq #1,d0
+				blt		.line_going_left_2
+
 				ext.l	d2
 				divs	d3,d2
 				move.w	d2,d6
 				swap	d2
-
 				move.w	d3,d4
 				move.w	d3,d5
 				subq	#1,d5
 				move.w	d6,d1
 				addq	#1,d1
 
-.pixel_loop_right:
+.pixel_loop_right_2:
 				sub.w	d2,d4
-				bge.s	.no_big_step_right
+				bge.s	.no_big_step_right_2
 				add.w	d1,d0
 				add.w	d3,d4
 				move.w	d0,(a3)+				; store right entry
-				dbra	d5,.pixel_loop_right
+				dbra	d5,.pixel_loop_right_2
 				bra		df_line_flat
 
-.no_big_step_right:
+.no_big_step_right_2:
 				add.w	d6,d0
 				move.w	d0,(a3)+				; store right entry
-				dbra	d5,.pixel_loop_right
+				dbra	d5,.pixel_loop_right_2
 				bra		df_line_flat
 
-.line_going_left:
-; addq #1,d0
+.line_going_left_2:
 				neg.w	d2
 
 				ext.l	d2
@@ -450,16 +448,16 @@ df_line_on_right:
 				move.w	d6,d1
 				addq	#1,d1
 
-.pixel_loop_left:
+.pixel_loop_left_2:
 				move.w	d0,(a3)+
 				sub.w	d2,d4
-				bge.s	.no_big_step_left
+				bge.s	.no_big_step_left_2
 				sub.w	d1,d0
 				add.w	d3,d4
-				dbra	d5,.pixel_loop_left
+				dbra	d5,.pixel_loop_left_2
 				bra		df_line_flat
 
-.no_big_step_left:
+.no_big_step_left_2:
 				sub.w	d6,d0
 				dbra	d5,.pixel_loop_left
 
@@ -483,7 +481,7 @@ df_gouraud_sides:
 				move.w	(a0)+,d7				; no of sides
 
 df_side_loop_gouraud:
-				move.w	minz,d6
+				move.w	df_MinZ_w,d6
 				move.w	(a0)+,d1
 				move.w	(a0),d3
 
@@ -520,7 +518,8 @@ df_side_loop_gouraud:
 				move.w	6(a1,d3*8),d5			; sec z
 				cmp.w	d6,d5
 				ble		df_both_behind_gouraud
-** line must be on left and partially behind.
+
+				;** line must be on left and partially behind.
 				sub.w	d5,d4
 
 				move.w	fbr,d0
@@ -542,11 +541,11 @@ df_side_loop_gouraud:
 				asl.l	#7,d0
 
 				add.l	(a1,d3*8),d0
-				move.w	minz,d4
+				move.w	df_MinZ_w,d4
 				move.w	(a2,d3*2),d2
 				divs	d4,d0
 				add.w	Vid_CentreX_w,d0
-				move.l	ypos,d3
+				move.l	df_YPos_l,d3
 				divs	d5,d3
 
 				move.w	df_BottomLine_w,d1
@@ -556,7 +555,8 @@ df_first_in_front_gouraud:
 				move.w	6(a1,d3*8),d5			; sec z
 				cmp.w	d6,d5
 				bgt		df_both_in_front_gouraud
-** line must be on right and partially behind.
+
+;** line must be on right and partially behind.
 				sub.w	d4,d5					; dz
 
 				move.w	sbr,d2
@@ -576,23 +576,22 @@ df_first_in_front_gouraud:
 				ext.l	d2
 				asl.l	#7,d2
 				add.l	(a1,d1*8),d2
-				move.w	minz,d5					; minz = nearclip distance?
+				move.w	df_MinZ_w,d5					; MinZ = nearclip distance?
 				move.w	(a2,d1*2),d0
 				divs	d5,d2
 				add.w	Vid_CentreX_w,d2
-				move.l	ypos,d1
+				move.l	df_YPos_l,d1
 				divs	d4,d1
 				move.w	df_BottomLine_w,d3
 				bra		df_line_clipped_gouraud
 
 df_both_in_front_gouraud:
-
-* Also, usefully enough, both are on-screen
-* so no bottom clipping is needed.
+;* Also, usefully enough, both are on-screen
+;* so no bottom clipping is needed.
 
 				move.w	(a2,d1*2),d0			; first x
 				move.w	(a2,d3*2),d2			; second x
-				move.l	ypos,d1
+				move.l	df_YPos_l,d1
 				move.l	d1,d3
 				divs	d4,d1					; first y
 				divs	d5,d3					; second y
@@ -908,19 +907,19 @@ df_ground_floor:
 
 ;.donsht:
 				move.w	scaleval(pc),d3			; FIMXE: is this an opportunity to scale for Vid_DoubleWidth_b/Vid_DoubleHeight_b?
-				beq.s	.samescale
-				bgt.s	.scaledown
+				beq.s	.same_scale
+				bgt.s	.scale_down
 
 				neg.w	d3
 				asr.l	d3,d7
 				asr.l	d3,d6
-				bra.s	.samescale
+				bra.s	.same_scale
 
-.scaledown:
+.scale_down:
 				asl.l	d3,d6
 				asl.l	d3,d7
 
-.samescale:
+.same_scale:
 				move.l	d6,sxoff
 				move.l	d7,szoff
 				bra		df_past_scale
@@ -928,8 +927,8 @@ df_ground_floor:
 ; TODO figure out these fellers
 
 				align 4
-ypos:			dc.l	0
-minz:			dc.l	0
+df_YPos_l:		dc.l	0
+df_MinZ_w:		dc.l	0
 
 top:			dc.w	0
 bottom:			dc.w	0
@@ -1192,9 +1191,6 @@ df_done_clip:
 ;***************************************************************
 
 				move.l	d0,a2
-; muls #25,d0
-; adda.w d0,a2
-; lea (a2,d1*2),a2
 				sub.w	d1,d7					;  number of lines to draw
 				ble		df_pre_dont_draw_floor
 
@@ -1206,11 +1202,9 @@ df_done_clip:
 .notzero:
 				muls	draw_ScanlineStep_w,d1
 				add.l	d1,a6					; renderbuffer start address
-; sub.l d1,REFPTR
 				move.l	Draw_PaletteShadeTablePtr_l,a1
 				add.l	#256*32,a1
-;				move.l	LineToUse,a5			; This function ptr has been stored by the very outermost
-				lea		draw_FloorLine,a5
+				lea		draw_FloorLine,a5 ; This function ptr has been stored by the very outermost
 				move.w	#2,draw_ToNextLine_w			; lefttab/righttab advance?
 
 				;double height rendering
@@ -1279,9 +1273,6 @@ df_no_draw_line:
 				sub.w	#1,df_DistToBottom_w
 				move.w	draw_ScanlineStep_w(pc),d3
 				adda.w	d3,a6
-
-; ext.l d3
-; sub.l d3,REFPTR
 				move.w	draw_ToNextLine_w,d3
 				add.w	d3,a4
 				asr.w	#1,d3
@@ -1307,12 +1298,6 @@ df_do_floor_no_clip:
 				move.w	d2,rightedge
 				move.l	a6,a3
 				movem.l	d0/d7/a2/a4/a5/a6,-(a7)
-
-				;move.l	a2,d7
-				;asl.l	#2,d7
-				;ext.l	d0
-				;divs.l	d0,d7
-
 				move.l	 a2,d7
 				lsr.l	#4,d7
 				mulu.w	OneOverN_vw(pc,d0.w*2),d7	;
@@ -1324,8 +1309,6 @@ df_do_floor_no_clip:
 				sub.w	#1,df_DistToBottom_w
 				move.w	draw_ScanlineStep_w(pc),d3
 				adda.w	d3,a6
-; ext.l d3
-; sub.l d3,REFPTR
 				move.w	draw_ToNextLine_w,d3
 				add.w	d3,a4
 				asr.w	#1,d3
@@ -1340,7 +1323,6 @@ df_do_gouraud_floor:
 				beq		df_do_floor_no_clip_gouraud
 
 df_do_floor_gouraud:
-; move.w (a2)+,d0
 				move.w	Draw_LeftClip_w,d3
 				move.w	Draw_RightClip_w,d4
 				move.w	RightSideTable_vw-LeftSideTable_vw(a4),d2
@@ -1376,16 +1358,7 @@ df_do_floor_gouraud:
 
 				move.w	d1,leftedge
 				move.w	d2,rightedge
-
 				move.l	a2,d2
-
-				;asl.l	#2,d2
-				;ext.l	d0
-				;divs.l	d0,d2
-				;move.l	d2,draw_Distance_l
-				;asr.l	#7,d2
-				;asr.l	#2,d2
-
 				lsr.l	#4,d2
 				mulu.w	OneOverN_vw(pc,d0.w*2),d2	;
 				lsr.l	#8,d2
@@ -1393,18 +1366,15 @@ df_do_floor_gouraud:
 				move.l	d2,draw_Distance_l
 				asr.l	#7,d2
 				asr.l	#2,d2
-
-; addq #5,d2
-; add.w lighttype,d2
-
 				moveq	#0,d1
 				moveq	#0,d3
 				move.w	LeftBrightTable_vw-LeftSideTable_vw(a4),d1
 				add.w	d2,d1
 				bge.s	.okbl
+
 				moveq	#0,d1
+
 .okbl:
-; asr.w #1,d1
 				cmp.w	#30,d1
 				ble.s	.okdl
 				move.w	#30,d1
@@ -1417,11 +1387,11 @@ df_do_floor_gouraud:
 				moveq	#0,d3
 
 .okbr:
-; asr.w #1,d3
 				cmp.w	#30,d3
 				ble.s	.okdr
 
 				move.w	#30,d3
+
 .okdr:
 				sub.w	d1,d3
 				asl.w	#8,d1
@@ -1454,8 +1424,6 @@ df_do_floor_gouraud:
 				move.w	d6,leftbright
 				ext.l	d3
 				asr.l	#2,d3
-; swap d3
-; asl.w #8,d3
 				move.w	d3,brightspd
 				move.l	a6,a3
 				movem.l	d0/d7/a2/a4/a5/a6,-(a7)
@@ -1472,8 +1440,6 @@ df_do_floor_gouraud:
 				sub.w	#1,df_DistToBottom_w
 				move.w	draw_ScanlineStep_w(pc),d3
 				adda.w	d3,a6
-; ext.l d3
-; sub.l d3,REFPTR
 				move.w	draw_ToNextLine_w,d3
 				add.w	d3,a4
 				asr.w	#1,d3
@@ -1489,7 +1455,6 @@ df_pre_dont_draw_floor_gouraud:
 ; Gouraud floor line drawing
 
 df_do_floor_no_clip_gouraud:
-; move.w (a2)+,d0
 				move.w	RightSideTable_vw-LeftSideTable_vw(a4),d2
 				addq	#1,d2
 				move.w	(a4),d1
@@ -1590,7 +1555,7 @@ draw_FloorLine:
 				move.w	lighttype,d1
 				move.l	d0,draw_Distance_l					; df_ViewToFloorDist_w*64 * 256 / firstline
 				move.l	d0,d2					;
-				********************
+;				********************
 ;* Old version
 				asr.l	#2,d2
 				asr.l	#8,d2					; df_ViewToFloorDist_w / 1024
@@ -1676,14 +1641,15 @@ df_past_floor_bright:
 
 df_scale_prog:
 				move.w	scaleval(pc),d3
-				beq.s	.samescale
-				bgt.s	.scaledown
+				beq.s	.same_scale
+				bgt.s	.scale_down
 				; scale up
 				neg.w	d3
 				asr.l	d3,d1
 				asr.l	d3,d2
-				bra.s	.samescale
-.scaledown:
+				bra.s	.same_scale
+
+.scale_down:
 				asl.l	d3,d1					; cos * dist * scale	step size of line through texture at distance 'dist'
 				asl.l	d3,d2					; -sin * dist * scale
 
@@ -1692,7 +1658,7 @@ df_scale_prog:
 				; I think the 0.75 related to the field of view
 				; It is supposed to produce left left start coordinate
 				; of the line in floor texture coordinates
-.samescale
+.same_scale:
 				move.l	d1,d3					; dist * cos * scale
 				move.l	d3,d6					; dist * cos * scale
 				move.l	d3,d5					; dist * cos * scale
@@ -1766,12 +1732,12 @@ df_scale_prog:
 				asr.l	#8,d1
 				asr.l	#8,d2
 
-				bra.s	df_done_all_mult
+				bra.s	.df_done_all_mult
 
-.nob			;		smallscreen				left edge insetting
+.nob:			;		smallscreen				left edge insetting
 				moveq	#0,d6
 				move.w	leftedge(pc),d6
-				beq.s	df_no_mult_left				; skip if at left screen edge already
+				beq.s	.df_no_mult_left				; skip if at left screen edge already
 
 				move.l	d1,a4					; save  width * cos * scale
 				move.l	d2,a5					; save width * sin * scale
@@ -1789,7 +1755,7 @@ df_scale_prog:
 
 				move.w	leftedge(pc),d6
 
-df_no_mult_left:		;		final					start coordinate in floor texture space
+.df_no_mult_left:		;		final					start coordinate in floor texture space
 				move.w	d4,startsmoothx
 				move.w	d5,startsmoothz
 				asr.l	#8,d4					;  s / 256
@@ -1798,7 +1764,7 @@ df_no_mult_left:		;		final					start coordinate in floor texture space
 				asr.l	#7,d1					; ds/dx / 128 = ds/dx << 8
 				asr.l	#7,d2					; dt/dx / 128 = dt/dx << 8
 
-df_done_all_mult:
+.df_done_all_mult:
 				move.w	d1,a4					; save ds/dx and dt/dx
 				move.w	d2,a5
 
@@ -1810,8 +1776,8 @@ df_done_all_mult:
 				and.l	d1,d5
 
 				;tst.b	Vid_DoubleWidth_b
-				;beq.s	.nodoub
-				bra.s	.nodoub
+				;beq.s	.not_double_width
+				bra.s	.not_double_width
 
 ; Unreachable without double width
 				; old doublewidth rendering
@@ -1830,7 +1796,7 @@ df_done_all_mult:
 		; tst.b draw_UseGouraudFlats_b
 				bra		df_gouraud_floor_double
 
-.nodoub:
+.not_double_width:
 				move.w	d6,a2					; left start X
 				moveq	#0,d0
 				move.w	rightedge(pc),d3
@@ -1838,12 +1804,7 @@ df_done_all_mult:
 				move.w	d3,d7
 				sub.w	a2,d7					; end X - start X : line width
 
-df_into_first_strip:
-df_all_into_first:
-
 				move.w	startsmoothx,d3
-
-;tstwat:
 
 				tst.b	draw_UseWater_b
 				bne		draw_WaterSurface
@@ -1852,7 +1813,7 @@ df_all_into_first:
 
 				bra		draw_GoraudFloor
 
-;ordinary:
+				; Ordinary
 				moveq	#0,d0
 
 				dbra	d7,.df_across_screen
@@ -1883,16 +1844,16 @@ df_all_into_first:
 				bcc.s	.df_goto_across
 
 				move.w	d4,d7
-				bne.s	.notdoneyet
+				bne.s	.not_done_yet
 				rts
 
-.notdoneyet:
+.not_done_yet:
 				cmp.w	#32,d7
-				ble.s	.notoowide
+				ble.s	.no_too_wide
 
 				move.w	#32,d7
 
-.notoowide:
+.no_too_wide:
 				sub.w	d7,d4
 				addq	#4,a3
 
@@ -1902,15 +1863,15 @@ df_all_into_first:
 
 .df_goto_across:
 				move.w	d4,d7
-				bne.s	.notdoneyet2
+				bne.s	.not_done_yet_2
 				rts
 
-.notdoneyet2:
+.not_done_yet_2:
 				cmp.w	#32,d7
-				ble.s	.notoowide2
+				ble.s	.no_too_wide_2
 				move.w	#32,d7
 
-.notoowide2:
+.no_too_wide_2:
 				sub.w	d7,d4
 				addq	#4,a3
  				dbra	d7,.df_across_screen
@@ -2036,17 +1997,17 @@ df_gouraud_floor_double:
 				rts
 
 				move.w	d4,d7
-				bne.s	.notdoneyet
+				bne.s	.not_done_yet
 
 				move.l	d0,leftbright
 				rts
 
-.notdoneyet:
+.not_done_yet:
 				cmp.w	#32,d7
-				ble.s	.notoowide
+				ble.s	.no_too_wide
 
 				move.w	#32,d7
-.notoowide:
+.no_too_wide:
 				sub.w	d7,d4
 				addq	#4,a3
 				rts
@@ -2105,21 +2066,17 @@ draw_WaterSurface:
 				addq	#4,d0
 				cmp.w	df_DistToBottom_w,d0
 				blt.s	.oknotoffbototot
+
 				move.w	df_DistToBottom_w,d0
 				subq	#1,d0
 
 .oknotoffbototot:
-
-; move.w draw_Distance_l,d3
-; asr.w #7,d3
-; add.w d3,d0
-
 				tst.b	Vid_DoubleHeight_b
-				beq.s	.nodoub
+				beq.s	.not_double_height
 
 				and.b	#$fe,d0
 
-.nodoub:
+.not_double_height:
 				muls	#SCREEN_WIDTH,d0
 				tst.b	df_FlatIsAbove_w
 				beq.s	.not_above
@@ -2196,17 +2153,12 @@ draw_WaterSurfaceDouble:
 				subq	#1,d0
 
 .oknotoffbototot:
-
-; move.w draw_Distance_l,d3
-; asr.w #7,d3
-; add.w d3,d0
-
 				tst.b	Vid_DoubleHeight_b
-				beq.s	.nodoub
+				beq.s	.not_double_height
 
 				and.b	#$fe,d0
 
-.nodoub:
+.not_double_height:
 				muls	#SCREEN_WIDTH,d0
 				tst.b	df_FlatIsAbove_w
 				beq.s	.not_above

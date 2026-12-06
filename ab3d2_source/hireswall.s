@@ -2007,12 +2007,12 @@ Draw_Wall:
 				bge		wallfacingaway
 
 				tst.w	6(a5,d0*8)
-				bgt.s	cantell
+				bgt.s	can_tell
 				tst.w	6(a5,d2*8)
 				ble		wallfacingaway
 				bra		cliptotestfirstbehind
 
-cantell:
+can_tell:
 				tst.w	6(a5,d2*8)
 				ble.s	cliptotestsecbehind
 				bra		pastclip
