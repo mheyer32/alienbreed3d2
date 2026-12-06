@@ -1,41 +1,38 @@
 * floor polygon
 
 ;numsidestd:		dc.w	0
-bottomline:		dc.w	0
+df_BottomLine_w:
+				dc.w	0
 
-checkforwater:
+df_check_for_water:
 				tst.b	draw_UseWater_b
-				beq.s	.notwater
+				beq.s	.not_water
 
 				move.l	ZonePtr_l,a1
 				move.w	(a1),d7
 				cmp.w	Draw_CurrentZone_w,d7
-				bne.s	.notwater
+				bne.s	.not_water
 
-				move.b	#$f,fillscrnwater
+				move.b	#$f,draw_FillScreenWater_b
 
-.notwater:
-				move.w	(a0)+,d6				; # sides-1
-;				add.w	d6,d6
-;				add.w	d6,a0					; a0 + (sides-1)*2
-;				add.w	#4+6,a0					; a0 + (sides-1)*2 + 10
-				lea		10(a0,d6.w*2),a0
-;nofloor:
+.not_water:
+				move.w	(a0)+,d6		 ; # sides-1
+				lea		10(a0,d6.w*2),a0 ; 2*(sides-1) + 10
 				rts
 
-;CLRNOFLOOR:		dc.w	0
 
 Draw_Flats:
 ; a5
-* If D0 =1 then its a floor otherwise (=2) it's
-* a roof.
+;* If D0 =1 then its a floor otherwise (=2) it's
+;* a roof.
 				sf      df_FlatIsAbove_w   ; Reset
 				move.w	(a0)+,d6           ; floorY of floor/ceiling?
 
 				tst.b	draw_UseWater_b
 				beq.s	.oknon
-				tst.b	DOANYWATER
-				beq		dontdrawreturn
+
+				tst.b	draw_DoAnyWater_b
+				beq		df_nothing_to_draw
 
 .oknon:
 				move.w	d6,d7
@@ -43,74 +40,73 @@ Draw_Flats:
 				asl.l	#6,d7					; floorY << 6?
 
 				cmp.l	Draw_TopOfRoom_l,d7
-				blt		checkforwater			;
+				blt		df_check_for_water			;
 
 				cmp.l	Draw_BottomOfRoom_l,d7
-				bgt.s	dontdrawreturn
+				bgt.s	df_nothing_to_draw
 
 				move.w	Draw_LeftClip_w,d7
 				cmp.w	Draw_RightClip_w,d7
-				bge.s	dontdrawreturn			; don't draw if there's no room betwen left and Draw_RightClip_w
+				bge.s	df_nothing_to_draw			; don't draw if there's no room betwen left and Draw_RightClip_w
 
 				sub.w	flooryoff,d6			; (floorY - viewerY)
 
-				bgt.s	below					; floor is below
-				blt.s	aboveplayer				; floor is above
+				bgt.s	df_below_player				; floor is df_below_player
+				blt.s	df_above_player				; floor is above
 
 				tst.b	draw_UseWater_b
-				beq.s	.notwater
+				beq.s	.not_water
 
 				move.l	ZonePtr_l,a1
 				move.w	(a1),d7
 				cmp.w	Draw_CurrentZone_w,d7
 
-				bne.s	.notwater
+				bne.s	.not_water
 
-				st		fillscrnwater
+				st		draw_FillScreenWater_b
 
-.notwater:
-dontdrawreturn:
+.not_water:
+df_nothing_to_draw:
 				move.w	(a0)+,d6				; sides-1
-				lea		10(a0,d6.w*2),a0		; skip sides
+				lea		10(a0,d6.w*2),a0		; 2*(sides-1) + 10 skip sides
 				rts
 
-aboveplayer:
+df_above_player:
 				tst.b	draw_UseWater_b
-				beq.s	.notwater
+				beq.s	.not_water
 
 				move.l	ZonePtr_l,a1
 				move.w	(a1),d7
 				cmp.w	Draw_CurrentZone_w,d7
-				bne.s	.notwater
+				bne.s	.not_water
 
-				move.b	#$f,fillscrnwater
+				move.b	#$f,draw_FillScreenWater_b
 
 				; Is above camera
-.notwater:
+.not_water:
                 btst	#1,d0					; If its above the player and if its not a ceiling (a floor?), skip it
-				beq.s	dontdrawreturn
+				beq.s	df_nothing_to_draw
 
 				; its a ceiling
 				move.w	Vid_ViewHorizonY_w,d7
 				sub.w	draw_TopClip_w,d7
-				ble.s	dontdrawreturn
+				ble.s	df_nothing_to_draw
 
 				move.w	#1,d0
 				st      df_FlatIsAbove_w
 
 				neg.w	d6
-				bra.s	notbelow
+				bra.s	df_not_below
 
 				; is below camera
-below:
+df_below_player:
 				move.w	draw_BottomClip_w,d7
 				sub.w	Vid_ViewHorizonY_w,d7
-				ble.s	dontdrawreturn			; don't draw if no room between screen center amd bottom clip
+				ble.s	df_nothing_to_draw			; don't draw if no room between screen center amd bottom clip
 
-
-notbelow:
+df_not_below:
 				btst	#0,d0					; if its below the player and is not a floor, skip it
-				beq.s	dontdrawreturn
+				beq.s	df_nothing_to_draw
 
 				move.w	d6,df_ViewToFloorDist_w		; (floorY - ViewerY) in worldspace
 				;		|
@@ -140,13 +136,13 @@ notbelow:
 
 ; visible line
 
-				beq		dontdrawreturn
+				beq		df_nothing_to_draw
 
 				cmp.l	#32767,d6
-				bgt		dontdrawreturn
+				bgt		df_nothing_to_draw
 
 				move.w	d6,minz
-				move.w	d7,bottomline
+				move.w	d7,df_BottomLine_w
 
 ; Go round each point finding out
 ; if it should be visible or not.
@@ -198,17 +194,17 @@ notbelow:
 
 				move.l	(a7)+,a0
 				tst.b	d5						; if this is 0, none of the corner points were inside the clip region
-				bne.s	somefloortodraw
+				bne.s	df_some_floor_to_draw
 				eor.b	d4,d6					; if some were left of left clip and the others right of right clip
 											; some floor covers the clip region
 											; only if they are all left or all right, nothing needs to be drawn
-				bne		dontdrawreturn
+				bne		df_nothing_to_draw
 
-somefloortodraw:
-				DEV_CHECK_SET	SKIP_FLATS,dontdrawreturn
+df_some_floor_to_draw:
+				DEV_CHECK_SET	SKIP_FLATS,df_nothing_to_draw
 				DEV_INC.w	VisibleFlats
 				tst.b	draw_UseGouraudFlats_b
-				bne		goursides
+				bne		df_gouraud_sides
 
 				move.w	#300,top				; running top clip
 				move.w	#-1,bottom				; running bottom clip
@@ -227,11 +223,11 @@ sideloop:
 
 				move.w	6(a1,d1*8),d4			; first z
 				cmp.w	d6,d4
-				bgt		firstinfront
+				bgt		df_first_in_front
 
 				move.w	6(a1,d3*8),d5			; sec z
 				cmp.w	d6,d5
-				ble		bothbehind
+				ble		df_both_behind
 
 ** line must be on left and partially behind.
 				sub.w	d5,d4					; dz
@@ -257,13 +253,13 @@ sideloop:
 				move.l	ypos,d3
 				divs	d5,d3					; y2' = y2 / z2
 
-				move.w	bottomline,d1
-				bra		lineclipped
+				move.w	df_BottomLine_w,d1
+				bra		df_line_clipped
 
-firstinfront:
+df_first_in_front:
 				move.w	6(a1,d3*8),d5			; sec z
 				cmp.w	d6,d5
-				bgt		bothinfront
+				bgt		df_both_in_front
 
 ** line must be on right and partially behind.
 				sub.w	d4,d5					; dz
@@ -285,10 +281,10 @@ firstinfront:
 				add.w	Vid_CentreX_w,d2
 				move.l	ypos,d1
 				divs	d4,d1
-				move.w	bottomline,d3
-				bra		lineclipped
+				move.w	df_BottomLine_w,d3
+				bra		df_line_clipped
 
-bothinfront:
+df_both_in_front:
 
 * Also, usefully enough, both are on-screen
 * so no bottom clipping is needed.
@@ -303,13 +299,13 @@ bothinfront:
 				; line is  now in (d0/d1 )(d2/d3)  x/y
 				; now "draw" the projected line into the line buffer which stores X
 				; values
-lineclipped:
+df_line_clipped:
 				move.l	#RightSideTable_vw,a3
 				cmp.w	d1,d3
-				beq		lineflat				; if line is flat, skip
+				beq		df_line_flat				; if line is flat, skip
 
 				st		drawit
-				bgt		lineonright
+				bgt		df_line_on_right
 				move.l	#LeftSideTable_vw,a3
 
 				; switch points to make line sloped downwards
@@ -351,12 +347,12 @@ lineclipped:
 				add.w	d1,d0
 				add.w	d3,d4
 				dbra	d5,.pixlopright
-				bra		lineflat
+				bra		df_line_flat
 
 .nobigstep:
 				add.w	d6,d0
 				dbra	d5,.pixlopright
-				bra		lineflat
+				bra		df_line_flat
 
 			; line is  now in (d0/d1 )(d2/d3)  x/y
 			; now "draw" the projected line into the line buffer which stores X
@@ -384,16 +380,16 @@ lineclipped:
 				add.w	d3,d4
 				move.w	d0,(a3)+				;  store left side entry
 				dbra	d5,.pixlopleft
-				bra		lineflat
+				bra		df_line_flat
 
 .nobigstepl:
 				sub.w	d6,d0
 				move.w	d0,(a3)+				; store left side entry
 				dbra	d5,.pixlopleft
-				bra		lineflat
+				bra		df_line_flat
 
 ; Is this "drawing" right line into a buffer, storing the X values into a3
-lineonright:
+df_line_on_right:
 				lea		(a3,d1*2),a3			;right line entry start
 
 				cmp.w	top(pc),d1
@@ -427,13 +423,13 @@ lineonright:
 				add.w	d3,d4
 				move.w	d0,(a3)+				; store right entry
 				dbra	d5,.pixlopright
-				bra		lineflat
+				bra		df_line_flat
 
 .nobigstep:
 				add.w	d6,d0
 				move.w	d0,(a3)+				; store right entry
 				dbra	d5,.pixlopright
-				bra		lineflat
+				bra		df_line_flat
 
 .linegoingleft:
 ; addq #1,d0
@@ -457,24 +453,24 @@ lineonright:
 				sub.w	d1,d0
 				add.w	d3,d4
 				dbra	d5,.pixlopleft
-				bra		lineflat
+				bra		df_line_flat
 
 .nobigstepl:
 				sub.w	d6,d0
 				dbra	d5,.pixlopleft
 
-lineflat:
+df_line_flat:
 
-bothbehind:
+df_both_behind:
 				dbra	d7,sideloop
-				bra		pastsides
+				bra		df_past_sides
 
 				align 4
 fbr:			dc.w	0
 sbr:			dc.w	0
 FloorPtBrightsPtr_l:	dc.l	0
 
-goursides:
+df_gouraud_sides:
 				move.w	#300,top
 				move.w	#-1,bottom
 				move.w	#0,drawit
@@ -482,7 +478,7 @@ goursides:
 				move.l	#OnScreen_vl,a2
 				move.w	(a0)+,d7				; no of sides
 
-sideloopGOUR:
+df_side_loop_gouraud:
 				move.w	minz,d6
 				move.w	(a0)+,d1
 				move.w	(a0),d3
@@ -515,11 +511,11 @@ sideloopGOUR:
 
 				move.w	6(a1,d1*8),d4			;first z
 				cmp.w	d6,d4
-				bgt		firstinfrontGOUR
+				bgt		df_first_in_front_gouraud
 
 				move.w	6(a1,d3*8),d5			; sec z
 				cmp.w	d6,d5
-				ble		bothbehindGOUR
+				ble		df_both_behind_gouraud
 ** line must be on left and partially behind.
 				sub.w	d5,d4
 
@@ -549,13 +545,13 @@ sideloopGOUR:
 				move.l	ypos,d3
 				divs	d5,d3
 
-				move.w	bottomline,d1
-				bra		lineclippedGOUR
+				move.w	df_BottomLine_w,d1
+				bra		df_line_clipped_gouraud
 
-firstinfrontGOUR:
+df_first_in_front_gouraud:
 				move.w	6(a1,d3*8),d5			; sec z
 				cmp.w	d6,d5
-				bgt		bothinfrontGOUR
+				bgt		df_both_in_front_gouraud
 ** line must be on right and partially behind.
 				sub.w	d4,d5					; dz
 
@@ -582,10 +578,10 @@ firstinfrontGOUR:
 				add.w	Vid_CentreX_w,d2
 				move.l	ypos,d1
 				divs	d4,d1
-				move.w	bottomline,d3
-				bra		lineclippedGOUR
+				move.w	df_BottomLine_w,d3
+				bra		df_line_clipped_gouraud
 
-bothinfrontGOUR:
+df_both_in_front_gouraud:
 
 * Also, usefully enough, both are on-screen
 * so no bottom clipping is needed.
@@ -598,16 +594,16 @@ bothinfrontGOUR:
 				divs	d5,d3					; second y
 
 
-lineclippedGOUR:
+df_line_clipped_gouraud:
 				move.l	#RightSideTable_vw,a3
 				cmp.w	d1,d3
-				bne		linenotflatGOUR
+				bne		df_line_not_flat_gouraud
 
-				bra		lineflatGOUR
+				bra		df_line_flat_gouraud
 
-linenotflatGOUR:
+df_line_not_flat_gouraud:
 				st		drawit
-				bgt		lineonrightGOUR
+				bgt		df_line_on_right_gouraud
 				move.l	#LeftSideTable_vw,a3
 				exg		d1,d3
 				exg		d0,d2
@@ -666,12 +662,12 @@ linenotflatGOUR:
 				add.w	a6,d0
 				add.w	d3,d4
 				dbra	d5,.pixlopright
-				bra		lineflatGOUR
+				bra		df_line_flat_gouraud
 
 .nobigstep:
 				add.w	d6,d0
 				dbra	d5,.pixlopright
-				bra		lineflatGOUR
+				bra		df_line_flat_gouraud
 
 .linegoingleft:
 				neg.w	d2
@@ -709,15 +705,15 @@ linenotflatGOUR:
 				add.w	d3,d4
 				move.w	d0,(a3)+				; store left side entry
 				dbra	d5,.pixlopleft
-				bra		lineflatGOUR
+				bra		df_line_flat_gouraud
 
 .nobigstepl:
 				sub.w	d6,d0
 				move.w	d0,(a3)+				; store left side entry
 				dbra	d5,.pixlopleft
-				bra		lineflatGOUR
+				bra		df_line_flat_gouraud
 
-lineonrightGOUR:
+df_line_on_right_gouraud:
 				lea		(a3,d1*2),a3			; left side entry
 				lea		RightBrightTable_vw-RightSideTable_vw(a3),a4 ; right brightness entry
 				cmp.w	top(pc),d1
@@ -770,13 +766,13 @@ lineonrightGOUR:
 				add.w	d3,d4
 				move.w	d0,(a3)+				; store right side entry
 				dbra	d5,.pixlopright
-				bra		lineflatGOUR
+				bra		df_line_flat_gouraud
 
 .nobigstep:
 				add.w	d6,d0
 				move.w	d0,(a3)+				;  store right side entry
 				dbra	d5,.pixlopright
-				bra		lineflatGOUR
+				bra		df_line_flat_gouraud
 
 .linegoingleft:
 ; addq #1,d0
@@ -816,15 +812,15 @@ lineonrightGOUR:
 				sub.w	a6,d0
 				add.w	d3,d4
 				dbra	d5,.pixlopleft
-				bra		lineflatGOUR
+				bra		df_line_flat_gouraud
 
 .nobigstepl:
 				sub.w	d6,d0
 				dbra	d5,.pixlopleft
 
-lineflatGOUR:
-bothbehindGOUR:
-				dbra	d7,sideloopGOUR
+df_line_flat_gouraud:
+df_both_behind_gouraud:
+				dbra	d7,df_side_loop_gouraud
 
 
 ; I think wwhat happens is that the above code records lots of left/right pixel
@@ -833,7 +829,7 @@ bothbehindGOUR:
 ; image. I.e. lighttab[5] is the leftmost X coordinate of the floor on line 5 of the screen.
 
 ; Here we setup the actual line drawing
-pastsides:
+df_past_sides:
 
 				addq	#2,a0
 				move.w	#SCREEN_WIDTH,draw_ScanlineStep_w	; moving from one horizontal line to the next
@@ -854,13 +850,13 @@ pastsides:
 				add.w	Zone_Bright_w,d6
 				move.w	d6,lighttype
 				tst.b   df_FlatIsAbove_w
-				beq		groundfloor
+				beq		df_ground_floor
 
 ; on ceiling:
 				move.w	#-SCREEN_WIDTH,draw_ScanlineStep_w	; ceilings are walked bottom to top
 				suba.w	#SCREEN_WIDTH,a6
 
-groundfloor:
+df_ground_floor:
 				move.w	Plr_XOff_l,d6
 				move.w	Plr_ZOff_l,d7
 				; add.w	xwobxoff,d6				; this was adding xwobxoff to d7, was this a bug?
@@ -924,7 +920,7 @@ groundfloor:
 .samescale:
 				move.l	d6,sxoff
 				move.l	d7,szoff
-				bra		pastscale
+				bra		df_past_scale
 
 ; TODO figure out these fellers
 
@@ -962,9 +958,9 @@ val				SET		val+1
 ********************************************************************************
 
 				; Walk the stored lines and draw them
-pastscale:
+df_past_scale:
 				tst.b	drawit(pc)
-				beq		dont_draw_floor
+				beq		df_dont_draw_floor
 
 				tst.b	Vid_DoubleHeight_b
 				beq		pix1h
@@ -976,7 +972,7 @@ pastscale:
 				move.l	#LeftSideTable_vw,a4
 				move.w	top(pc),d1
 				tst.b	df_FlatIsAbove_w					; is above camera?
-				beq.s	.clipfloor				; no, its a floor!
+				beq.s	.df_clip_floor				; no, its a floor!
 
 ; Its a ceiling, clip it to top/bottom
 ; For ceilings, the top and bottom have reversed roles
@@ -1001,10 +997,10 @@ pastscale:
 				sub.w	draw_TopClip_w,d3
 				sub.w	draw_BottomClip_w,d4
 				cmp.w	d3,d1
-				bge		predontdrawfloor		; top_of_floor >= (Vid_ViewHorizonY_w-draw_TopClip_w)
+				bge		df_pre_dont_draw_floor		; top_of_floor >= (Vid_ViewHorizonY_w-draw_TopClip_w)
 
 				cmp.w	d4,d7
-				blt		predontdrawfloor		; bottom_of_floor < (Vid_ViewHorizonY_w-draw_BottomClip_w) ?
+				blt		df_pre_dont_draw_floor		; bottom_of_floor < (Vid_ViewHorizonY_w-draw_BottomClip_w) ?
 
 				cmp.w	d4,d1
 				bge.s	.nocliptoproof			; top_of_floor >= (Vid_ViewHorizonY_w-draw_BottomClip_w)  ?
@@ -1013,15 +1009,15 @@ pastscale:
 
 .nocliptoproof:
 				cmp.w	d3,d7
-				blt		.doneclip
+				blt		.df_done_clip
 
 				move.w	d3,d7
-				bra		.doneclip
+				bra		.df_done_clip
 
 ; Its a floor, clip it to top/bottom
 ; FIXME: didn't we already clip to the bottom clip (minZ) ?
 
-.clipfloor:
+.df_clip_floor:
 				move.w	Vid_BottomY_w,d7
 				move.w	Vid_ViewHorizonY_w,d4
 				btst	#0,d4
@@ -1038,7 +1034,7 @@ pastscale:
 				move.w	draw_BottomClip_w,d4
 				sub.w	Vid_ViewHorizonY_w,d4
 				cmp.w	d4,d1
-				bge		predontdrawfloor		; top >= (draw_BottomClip_w - Vid_ViewHorizonY_w)
+				bge		df_pre_dont_draw_floor		; top >= (draw_BottomClip_w - Vid_ViewHorizonY_w)
 
 				move.w	draw_TopClip_w,d3
 				sub.w	Vid_ViewHorizonY_w,d3
@@ -1049,7 +1045,7 @@ pastscale:
 
 .nocliptopfloor:
 				cmp.w	d3,d7
-				ble		predontdrawfloor		; (bottom) <= (draw_TopClip_w - Vid_ViewHorizonY_w) : bottom <= draw_TopClip_w (bottom of floor above draw_TopClip_w)
+				ble		df_pre_dont_draw_floor		; (bottom) <= (draw_TopClip_w - Vid_ViewHorizonY_w) : bottom <= draw_TopClip_w (bottom of floor above draw_TopClip_w)
 
 				cmp.w	d4,d7
 				blt.s	.noclipbotfloor			; (bottom) < (draw_BottomClip_w)
@@ -1057,7 +1053,7 @@ pastscale:
 				move.w	d4,d7					; bottom = draw_BottomClip_w
 
 .noclipbotfloor:
-.doneclip:
+.df_done_clip:
 				;addq.w	#1,d1					; snap start of floor to even line - needed?!
 				;and.w	#~1,d1
 
@@ -1065,7 +1061,7 @@ pastscale:
 				addq	#1,d7
 				sub.w	d1,d7					; number of lines
 				asr.w	#1,d7					; number of lines /2 for Vid_DoubleHeight_b
-				ble		predontdrawfloor		; nothing left?
+				ble		df_pre_dont_draw_floor		; nothing left?
 
 				asr.w	#1,d1					; top line/2 for Vid_DoubleHeight_b
 				move.w	df_ViewToFloorDist_w,d0		; ydist<<6 to floor/ceiling	; distance of viewer to floor
@@ -1101,7 +1097,7 @@ pastscale:
 				move.l	Draw_PaletteShadeTablePtr_l,a1
 				add.l	#256*32,a1
 				lea		draw_FloorLine,a5
-				move.w	#4,tonextline			; line tab advance
+				move.w	#4,draw_ToNextLine_w			; line tab advance
 				bra		pix2h
 
 				; Regular Nx1 line rendering
@@ -1110,7 +1106,7 @@ pix1h:
 				move.l	#LeftSideTable_vw,a4
 				move.w	top(pc),d1
 				tst.b	df_FlatIsAbove_w
-				beq.s	clipfloor
+				beq.s	df_clip_floor
 
 				; clip roof?
 				move.w	Vid_ViewHorizonY_w,d7
@@ -1123,10 +1119,10 @@ pix1h:
 				sub.w	draw_TopClip_w,d3
 				sub.w	draw_BottomClip_w,d4
 				cmp.w	d3,d1
-				bge		predontdrawfloor		; top >= Vid_ViewHorizonY_w - draw_TopClip_w
+				bge		df_pre_dont_draw_floor		; top >= Vid_ViewHorizonY_w - draw_TopClip_w
 
 				cmp.w	d4,d7
-				blt		predontdrawfloor		; bottom >= Vid_ViewHorizonY_w - bottomclip
+				blt		df_pre_dont_draw_floor		; bottom >= Vid_ViewHorizonY_w - bottomclip
 
 				cmp.w	d4,d1
 				bge.s	.nocliptoproof			F; top >= Vid_ViewHorizonY_w - bottomclip
@@ -1135,12 +1131,12 @@ pix1h:
 
 .nocliptoproof:
 				cmp.w	d3,d7
-				blt		doneclip
+				blt		df_done_clip
 
 				move.w	d3,d7
-				bra		doneclip
+				bra		df_done_clip
 
-clipfloor:
+df_clip_floor:
 				move.w	Vid_BottomY_w,d7
 				sub.w	Vid_ViewHorizonY_w,d7
 				subq	#1,d7
@@ -1150,7 +1146,7 @@ clipfloor:
 				move.w	draw_BottomClip_w,d4
 				sub.w	Vid_ViewHorizonY_w,d4
 				cmp.w	d4,d1
-				bge		predontdrawfloor		; top >= (draw_BottomClip_w - Vid_ViewHorizonY_w)
+				bge		df_pre_dont_draw_floor		; top >= (draw_BottomClip_w - Vid_ViewHorizonY_w)
 
 				move.w	draw_TopClip_w,d3
 				sub.w	Vid_ViewHorizonY_w,d3
@@ -1161,7 +1157,7 @@ clipfloor:
 
 .nocliptopfloor:
 				cmp.w	d3,d7
-				ble		predontdrawfloor		; bottom <=  (draw_TopClip_w - Vid_ViewHorizonY_w)
+				ble		df_pre_dont_draw_floor		; bottom <=  (draw_TopClip_w - Vid_ViewHorizonY_w)
 
 				cmp.w	d4,d7
 				blt.s	.noclipbotfloor			; bottom <= (draw_BottomClip_w - Vid_ViewHorizonY_w)
@@ -1170,7 +1166,7 @@ clipfloor:
 
 .noclipbotfloor:
 
-doneclip:
+df_done_clip:
 				lea		(a4,d1*2),a4			; go to top linetab
 				move.w	df_ViewToFloorDist_w,d0
 ;***************************************************************
@@ -1197,7 +1193,7 @@ doneclip:
 ; adda.w d0,a2
 ; lea (a2,d1*2),a2
 				sub.w	d1,d7					;  number of lines to draw
-				ble		predontdrawfloor
+				ble		df_pre_dont_draw_floor
 
 				move.w	d1,d0					; current line
 				bne.s	.notzero
@@ -1212,43 +1208,43 @@ doneclip:
 				add.l	#256*32,a1
 ;				move.l	LineToUse,a5			; This function ptr has been stored by the very outermost
 				lea		draw_FloorLine,a5
-				move.w	#2,tonextline			; lefttab/righttab advance?
+				move.w	#2,draw_ToNextLine_w			; lefttab/righttab advance?
 
 				;double height rendering
 pix2h:
 				tst.b	draw_UseGouraudFlats_b
-				bne		dogourfloor
+				bne		df_do_gouraud_floor
 
 				tst.b	df_ClippingRequired_b
-				beq		dofloornoclip
+				beq		df_do_floor_no_clip
 
-dofloor:
+df_do_floor:
 ; move.w (a2)+,d0
 				move.w	Draw_LeftClip_w,d3
 				move.w	Draw_RightClip_w,d4
 				move.w	RightSideTable_vw-LeftSideTable_vw(a4),d2 ; get rightside of line
 				addq	#1,d2					; why? Is the right side X not inclusive?
 				cmp.w	d3,d2					; does this make sense?
-				ble.s	nodrawline				; rightside <= Draw_LeftClip_w?
+				ble.s	df_no_draw_line				; rightside <= Draw_LeftClip_w?
 
 				cmp.w	d4,d2
-				ble.s	noclipright				; Draw_RightClip_w <= rightside?
+				ble.s	df_no_clip_right				; Draw_RightClip_w <= rightside?
 
 				move.w	d4,d2					; clip rightside to Draw_RightClip_w
 
-noclipright:
+df_no_clip_right:
 				move.w	(a4),d1					; leftside x
 				cmp.w	d4,d1
-				bge.s	nodrawline				; leftside >= Draw_RightClip_w?
+				bge.s	df_no_draw_line				; leftside >= Draw_RightClip_w?
 
 				cmp.w	d3,d1
-				bge.s	noclipleft				; leftside >= Draw_LeftClip_w
+				bge.s	df_no_clip_left				; leftside >= Draw_LeftClip_w
 
 				move.w	d3,d1					; leftside = Draw_LeftClip_w
 
-noclipleft:
+df_no_clip_left:
 				cmp.w	d1,d2
-				ble.s	nodrawline				; rightside <= leftside?
+				ble.s	df_no_draw_line				; rightside <= leftside?
 
 				move.w	d1,leftedge
 				move.w	d2,rightedge
@@ -1276,30 +1272,30 @@ noclipleft:
 
 				movem.l	(a7)+,d0/d7/a2/a4/a5/a6
 
-nodrawline:
+df_no_draw_line:
 				sub.w	#1,df_DistToBottom_w
 				move.w	draw_ScanlineStep_w(pc),d3
 				adda.w	d3,a6
 
 ; ext.l d3
 ; sub.l d3,REFPTR
-				move.w	tonextline,d3
+				move.w	draw_ToNextLine_w,d3
 				add.w	d3,a4
 				asr.w	#1,d3
 				add.w	d3,d0
 				subq	#1,d7
-				bgt		dofloor
+				bgt		df_do_floor
 
-predontdrawfloor:
+df_pre_dont_draw_floor:
 				move.l	(a7)+,a0
 
-dont_draw_floor:
+df_dont_draw_floor:
 				rts
 
-tonextline:		dc.w	0
+draw_ToNextLine_w:		dc.w	0
 df_ClippingRequired_b:	dc.w	0
 
-dofloornoclip:
+df_do_floor_no_clip:
 ; move.w (a2)+,d0
 				move.w	RightSideTable_vw-LeftSideTable_vw(a4),d2 ;offset from leftside table entry to right side table entry
 				addq	#1,d2					;
@@ -1327,20 +1323,20 @@ dofloornoclip:
 				adda.w	d3,a6
 ; ext.l d3
 ; sub.l d3,REFPTR
-				move.w	tonextline,d3
+				move.w	draw_ToNextLine_w,d3
 				add.w	d3,a4
 				asr.w	#1,d3
 				add.w	d3,d0
 				subq	#1,d7
-				bgt		dofloornoclip
+				bgt		df_do_floor_no_clip
 
-				bra		predontdrawfloor
+				bra		df_pre_dont_draw_floor
 
-dogourfloor:
+df_do_gouraud_floor:
 				tst.b	df_ClippingRequired_b
-				beq		dofloornoclipGOUR
+				beq		df_do_floor_no_clip_gouraud
 
-dofloorGOUR:
+df_do_floor_gouraud:
 ; move.w (a2)+,d0
 				move.w	Draw_LeftClip_w,d3
 				move.w	Draw_RightClip_w,d4
@@ -1351,29 +1347,29 @@ dofloorGOUR:
 				moveq	#0,d6
 				addq	#1,d2
 				cmp.w	d3,d2
-				ble		nodrawlineGOUR
+				ble		df_no_draw_line_gouraud
 
 				cmp.w	d4,d2
-				ble.s	nocliprightGOUR
+				ble.s	df_no_clip_right_gouraud
 
 				move.w	d4,d2
 
-nocliprightGOUR:
+df_no_clip_right_gouraud:
 				move.w	(a4),d1
 				cmp.w	d4,d1
-				bge		nodrawlineGOUR
+				bge		df_no_draw_line_gouraud
 
 				cmp.w	d3,d1
-				bge.s	noclipleftGOUR
+				bge.s	df_no_clip_left_gouraud
 
 				move.w	d3,d6
 				subq	#1,d6
 				sub.w	d1,d6
 				move.w	d3,d1
 
-noclipleftGOUR:
+df_no_clip_left_gouraud:
 				cmp.w	d1,d2
-				ble		nodrawlineGOUR
+				ble		df_no_draw_line_gouraud
 
 				move.w	d1,leftedge
 				move.w	d2,rightedge
@@ -1465,27 +1461,27 @@ noclipleftGOUR:
 				add.l	#256*32,a1
 				move.l	Draw_FloorTexturesPtr_l,a0
 				adda.w	whichtile,a0
-				jsr		pastfloorbright
+				jsr		df_past_floor_bright
 
 				movem.l	(a7)+,d0/d7/a2/a4/a5/a6
 
-nodrawlineGOUR:
+df_no_draw_line_gouraud:
 				sub.w	#1,df_DistToBottom_w
 				move.w	draw_ScanlineStep_w(pc),d3
 				adda.w	d3,a6
 ; ext.l d3
 ; sub.l d3,REFPTR
-				move.w	tonextline,d3
+				move.w	draw_ToNextLine_w,d3
 				add.w	d3,a4
 				asr.w	#1,d3
 				add.w	d3,d0
 				subq	#1,d7
-				bgt		dofloorGOUR
+				bgt		df_do_floor_gouraud
 
-predontdrawfloorGOUR:
+df_pre_dont_draw_floor_gouraud:
 				move.l	(a7)+,a0
 
-dontdrawfloorGOUR:
+df_dont_draw_floor_gouraud:
 				rts
 
 ;REFPTR:			dc.l	0
@@ -1493,7 +1489,7 @@ dontdrawfloorGOUR:
 
 ; Gouraud floor line drawing
 
-dofloornoclipGOUR:
+df_do_floor_no_clip_gouraud:
 ; move.w (a2)+,d0
 				move.w	RightSideTable_vw-LeftSideTable_vw(a4),d2
 				addq	#1,d2
@@ -1560,7 +1556,7 @@ dofloornoclipGOUR:
 				add.l	#256*32,a1
 				move.l	Draw_FloorTexturesPtr_l,a0
 				adda.w	whichtile,a0
-				jsr		pastfloorbright
+				jsr		df_past_floor_bright
 
 				movem.l	(a7)+,d0/d7/a2/a4/a5/a6
 				sub.w	#1,df_DistToBottom_w
@@ -1569,13 +1565,13 @@ dofloornoclipGOUR:
 ; ext.l d3
 ; sub.l d3,REFPTR
 
-				move.w	tonextline,d3
+				move.w	draw_ToNextLine_w,d3
 				add.w	d3,a4
 				asr.w	#1,d3
 				add.w	d3,d0
 				subq	#1,d7
-				bgt		dofloornoclipGOUR
-				bra		predontdrawfloorGOUR
+				bgt		df_do_floor_no_clip_gouraud
+				bra		df_pre_dont_draw_floor_gouraud
 
 drawit:
                 dc.w	0
@@ -1631,7 +1627,7 @@ draw_FloorLine:
 
 				; todo - is this used?
 				add.w	.floorbright(pc,d1.w*2),a1 ; adjust brightness of line
-				bra		pastfloorbright
+				bra		df_past_floor_bright
 
 				align 4
 .floorbright:
@@ -1678,7 +1674,7 @@ scosval:		dc.w	0
 ssinval:		dc.w	0
 
 			; Floor drawing
-pastfloorbright:
+df_past_floor_bright:
 
 				; these directly determine the texture gradients
 				; as function of the player view direction
@@ -1691,7 +1687,7 @@ pastfloorbright:
 				asr.l	#2,d2
 				asr.l	#2,d1
 
-scaleprog:
+df_scale_prog:
 				move.w	scaleval(pc),d3
 				beq.s	.samescale
 				bgt.s	.scaledown
@@ -1784,12 +1780,12 @@ scaleprog:
 				asr.l	#8,d1
 				asr.l	#8,d2
 
-				bra.s	doneallmult
+				bra.s	df_done_all_mult
 
 .nob			;		smallscreen				left edge insetting
 				moveq	#0,d6
 				move.w	leftedge(pc),d6
-				beq.s	nomultleft				; skip if at left screen edge already
+				beq.s	df_no_mult_left				; skip if at left screen edge already
 
 				move.l	d1,a4					; save  width * cos * scale
 				move.l	d2,a5					; save width * sin * scale
@@ -1807,7 +1803,7 @@ scaleprog:
 
 				move.w	leftedge(pc),d6
 
-nomultleft:		;		final					start coordinate in floor texture space
+df_no_mult_left:		;		final					start coordinate in floor texture space
 				move.w	d4,startsmoothx
 				move.w	d5,startsmoothz
 
@@ -1821,7 +1817,7 @@ nomultleft:		;		final					start coordinate in floor texture space
 ; divs.l #3,d1
 ; divs.l #3,d2
 
-doneallmult:
+df_done_all_mult:
 
 				move.w	d1,a4					; save ds/dx and dt/dx
 				move.w	d2,a5
@@ -1853,7 +1849,7 @@ doneallmult:
 				tst.b	draw_UseWater_b
 				bne		draw_WaterSurfaceDouble
 		; tst.b draw_UseGouraudFlats_b
-				bra		gouraudfloorDOUB
+				bra		df_gouraud_floor_double
 
 .nodoub:
 				move.w	d6,a2					; left start X
@@ -1863,8 +1859,8 @@ doneallmult:
 				move.w	d3,d7
 				sub.w	a2,d7					; end X - start X : line width
 
-intofirststrip:
-allintofirst:
+df_into_first_strip:
+df_all_into_first:
 
 				move.w	startsmoothx,d3
 
@@ -1880,34 +1876,34 @@ tstwat:
 ordinary:
 				moveq	#0,d0
 
-				dbra	d7,acrossscrn
+				dbra	d7,df_across_screen
 				rts
 
 draw_UseGouraudFlats_b:		dc.w	0
 
 				align 4
-backbefore:
+df_back_before:
 				and.w	d1,d5
 				move.b	(a0,d5.w*4),d0
 				add.w	a4,d3
 				addx.l	d6,d5
 				move.w	(a1,d0.w*2),(a3)
 				addq	#4,a3
-				dbcs	d7,acrossscrn
-				dbcc	d7,backbefore
+				dbcs	d7,df_across_screen
+				dbcc	d7,df_back_before
 				bra.s	past1
 
-acrossscrn:
+df_across_screen:
 				and.w	d1,d5
 				move.b	(a0,d5.w*4),d0
 				add.w	a4,d3
 				addx.l	d2,d5
 				move.w	(a1,d0.w*2),(a3)
 				addq	#4,a3
-				dbcs	d7,acrossscrn
-				dbcc	d7,backbefore
+				dbcs	d7,df_across_screen
+				dbcc	d7,df_back_before
 past1:
-				bcc.s	gotoacross
+				bcc.s	df_goto_across
 
 				move.w	d4,d7
 				bne.s	.notdoneyet
@@ -1921,11 +1917,11 @@ past1:
 				sub.w	d7,d4
 				addq	#4,a3
 
-				dbra	d7,backbefore
+				dbra	d7,df_back_before
 				rts
 
 
-gotoacross:
+df_goto_across:
 				move.w	d4,d7
 				bne.s	.notdoneyet
 				rts
@@ -1938,7 +1934,7 @@ gotoacross:
 				sub.w	d7,d4
 				addq	#4,a3
 
-				dbra	d7,acrossscrn
+				dbra	d7,df_across_screen
 				rts
 
 				align 4
@@ -1953,7 +1949,7 @@ brightspd:		dc.l  0
 
 				align 4
 
-gouraudfloorDOUB:
+df_gouraud_floor_double:
 				move.w	leftbright,d0
 				move.l	d1,d4
 				move.w	brightspd,d1
@@ -2007,11 +2003,11 @@ gouraudfloorDOUB:
 .nosingle2:
 				move.l	d5,d6
 				swap	d6
-				dbra	d7,acrossscrngourD
+				dbra	d7,df_across_screen_gouraud_double
 				rts
 
 				align 4
-acrossscrngourD:
+df_across_screen_gouraud_double:
 				move.w	d5,d3
 				lsr.w	#8,d3
 				move.b	d3,d6
@@ -2056,7 +2052,7 @@ acrossscrngourD:
 				move.l	d5,d6
 				swap	d6
 				move.w	(a1,d3.w),(a3)+
-				dbra	d7,acrossscrngourD
+				dbra	d7,df_across_screen_gouraud_double
 				rts
 
 				move.w	d4,d7
@@ -2266,7 +2262,8 @@ acrossscrnwD:
 				rts
 
 
-draw_UseWater_b:		dc.w	0
+draw_UseWater_b:
+				dc.w	0
 				dc.w	0
 startsmoothx:	dc.w	0
 				dc.w	0

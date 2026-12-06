@@ -1732,7 +1732,7 @@ IWasPlayer1:
 ; move.w #0,draw_TopClip_w
 ; move.w #Vid_BottomY_w/2,draw_BottomClip_w
 ;
-; sf	 DOANYWATER
+; sf	 draw_DoAnyWater_b
 ;
 ; bsr DrawDisplay
 ;
@@ -1741,7 +1741,7 @@ IWasPlayer1:
 
 ********************************************
 
-				st		DOANYWATER
+				st		draw_DoAnyWater_b
 
 				move.l	Plr1_YOff_l,Plr_YOff_l
 
@@ -1816,7 +1816,7 @@ drawplayer2:
 				add.w	d0,draw_TopClip_w
 				move.w	Vid_BottomY_w,draw_BottomClip_w
 				sub.w	d0,draw_BottomClip_w
-				st		DOANYWATER
+				st		draw_DoAnyWater_b
 				bsr		DrawDisplay
 
 nodrawp2:
@@ -2194,7 +2194,7 @@ startCopper:
 
 LASTDH:			dc.b	0
 LASTDW:			dc.b	0
-DOANYWATER:		dc.w	0
+draw_DoAnyWater_b:		dc.w	0 ; TODO - never cleared, so redundant?
 
 ; Screenshot?
 SAVETHESCREEN:
@@ -3191,14 +3191,14 @@ Plr2_Control:
 				rts
 
 
-fillscrnwater:
+draw_FillScreenWater_b:
 				dc.w	0
 DONTDOGUN:
 				dc.w	0
 
 				include "modules/draw/draw_zone_graph.s"
 DrawDisplay:
-				sf		fillscrnwater
+				sf		draw_FillScreenWater_b
 
 				; bigsine is 16kb = 8192 words for 4pi (720deg)
 				; --> 4096 words per 2pi
@@ -3300,12 +3300,12 @@ NOGUNLOOK:
 				sub.b	#1,Plr2_GunFrame_w
 .donefire2:
 
-				tst.b	DOANYWATER
+				tst.b	draw_DoAnyWater_b
 				beq.s	nowaterfull
 
 				move.w	#FS_HEIGHT-1,d0
 				move.l	Vid_FastBufferPtr_l,a0
-				tst.b	fillscrnwater
+				tst.b	draw_FillScreenWater_b
 				beq		nowaterfull
 				bgt		oknothalf
 				moveq	#FS_HEIGHT/2-1,d0
