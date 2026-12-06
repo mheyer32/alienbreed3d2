@@ -451,7 +451,7 @@ Draw_Flats:
 
 .no_big_step_left_2:
 				sub.w	d6,d0
-				dbra	d5,.pixel_loop_left
+				dbra	d5,.pixel_loop_left_2 ; ??
 
 .df_line_flat:
 .df_both_behind:
@@ -471,7 +471,7 @@ df_gouraud_sides:
 				move.l	#OnScreen_vl,a2
 				move.w	(a0)+,d7				; no of sides
 
-df_side_loop_gouraud:
+.df_side_loop_gouraud:
 				move.w	df_MinZ_w,d6
 				move.w	(a0)+,d1
 				move.w	(a0),d3
@@ -501,11 +501,11 @@ df_side_loop_gouraud:
 
 				move.w	6(a1,d1*8),d4			;first z
 				cmp.w	d6,d4
-				bgt		df_first_in_front_gouraud
+				bgt		.df_first_in_front_gouraud
 
 				move.w	6(a1,d3*8),d5			; sec z
 				cmp.w	d6,d5
-				ble		df_both_behind_gouraud
+				ble		.df_both_behind_gouraud
 
 				;** line must be on left and partially behind.
 				sub.w	d5,d4
@@ -537,12 +537,12 @@ df_side_loop_gouraud:
 				divs	d5,d3
 
 				move.w	df_BottomLine_w,d1
-				bra		df_line_clipped_gouraud
+				bra		.df_line_clipped_gouraud
 
-df_first_in_front_gouraud:
+.df_first_in_front_gouraud:
 				move.w	6(a1,d3*8),d5			; sec z
 				cmp.w	d6,d5
-				bgt		df_both_in_front_gouraud
+				bgt		.df_both_in_front_gouraud
 
 ;** line must be on right and partially behind.
 				sub.w	d4,d5					; dz
@@ -571,9 +571,9 @@ df_first_in_front_gouraud:
 				move.l	df_YPos_l,d1
 				divs	d4,d1
 				move.w	df_BottomLine_w,d3
-				bra		df_line_clipped_gouraud
+				bra		.df_line_clipped_gouraud
 
-df_both_in_front_gouraud:
+.df_both_in_front_gouraud:
 ;* Also, usefully enough, both are on-screen
 ;* so no bottom clipping is needed.
 
@@ -584,17 +584,16 @@ df_both_in_front_gouraud:
 				divs	d4,d1					; first y
 				divs	d5,d3					; second y
 
-
-df_line_clipped_gouraud:
+.df_line_clipped_gouraud:
 				move.l	#RightSideTable_vw,a3
 				cmp.w	d1,d3
-				bne		df_line_not_flat_gouraud
+				bne		.df_line_not_flat_gouraud
 
-				bra		df_line_flat_gouraud
+				bra		.df_line_flat_gouraud
 
-df_line_not_flat_gouraud:
+.df_line_not_flat_gouraud:
 				st		draw_DoDraw_b
-				bgt		df_line_on_right_gouraud
+				bgt		.df_line_on_right_gouraud
 				move.l	#LeftSideTable_vw,a3
 				exg		d1,d3
 				exg		d0,d2
@@ -603,21 +602,21 @@ df_line_not_flat_gouraud:
 				lea		LeftBrightTable_vw-LeftSideTable_vw(a3),a4 ; left side brightness entry
 
 				cmp.w	df_TopClip_w(pc),d1
-				bge.s	.no_new_top
+				bge.s	.no_new_top_3
 
 				move.w	d1,df_TopClip_w
 
-.no_new_top:
+.no_new_top_3:
 				cmp.w	df_BottomClip_w(pc),d3
-				ble.s	.no_new_bottom
+				ble.s	.no_new_bottom_3
 
 				move.w	d3,df_BottomClip_w
 
-.no_new_bottom:
+.no_new_bottom_3:
 				sub.w	d1,d3					; dy
 				sub.w	d0,d2					; dx
 
-				blt		.line_going_left
+				blt		.line_going_left_3
 
 				ext.l	d2
 				divs	d3,d2
@@ -642,25 +641,25 @@ df_line_not_flat_gouraud:
 				asl.l	#6,d2
 				swap	d1
 
-.pixel_loop_right:
+.pixel_loop_right_3:
 				move.w	d0,(a3)+				; store left side entry
 				swap	d1
 				move.w	d1,(a4)+				; store left side entry brightness
 				swap	d1
 				add.l	d2,d1
 				sub.w	a5,d4
-				bge.s	.no_big_step_right
+				bge.s	.no_big_step_right_3
 				add.w	a6,d0
 				add.w	d3,d4
-				dbra	d5,.pixel_loop_right
-				bra		df_line_flat_gouraud
+				dbra	d5,.pixel_loop_right_3
+				bra		.df_line_flat_gouraud
 
-.no_big_step_right:
+.no_big_step_right_3:
 				add.w	d6,d0
-				dbra	d5,.pixel_loop_right
-				bra		df_line_flat_gouraud
+				dbra	d5,.pixel_loop_right_3
+				bra		.df_line_flat_gouraud
 
-.line_going_left:
+.line_going_left_3:
 				neg.w	d2
 				ext.l	d2
 				divs	d3,d2
@@ -685,7 +684,7 @@ df_line_not_flat_gouraud:
 				asl.l	#6,d2
 				swap	d1
 
-.pixel_loop_left:
+.pixel_loop_left_3:
 				swap	d1
 				move.w	d1,(a4)+				; store right side entry brightness
 				swap	d1
@@ -695,34 +694,34 @@ df_line_not_flat_gouraud:
 				sub.w	a6,d0
 				add.w	d3,d4
 				move.w	d0,(a3)+				; store left side entry
-				dbra	d5,.pixel_loop_left
-				bra		df_line_flat_gouraud
+				dbra	d5,.pixel_loop_left_3
+				bra		.df_line_flat_gouraud
 
 .no_big_step_left:
 				sub.w	d6,d0
 				move.w	d0,(a3)+				; store left side entry
-				dbra	d5,.pixel_loop_left
-				bra		df_line_flat_gouraud
+				dbra	d5,.pixel_loop_left_3
+				bra		.df_line_flat_gouraud
 
-df_line_on_right_gouraud:
+.df_line_on_right_gouraud:
 				lea		(a3,d1*2),a3			; left side entry
 				lea		RightBrightTable_vw-RightSideTable_vw(a3),a4 ; right brightness entry
 				cmp.w	df_TopClip_w(pc),d1
-				bge.s	.no_new_top
+				bge.s	.no_new_top_4
 
 				move.w	d1,df_TopClip_w
 
-.no_new_top:
+.no_new_top_4:
 				cmp.w	df_BottomClip_w(pc),d3
-				ble.s	.no_new_bottom
+				ble.s	.no_new_bottom_4
 
 				move.w	d3,df_BottomClip_w
 
-.no_new_bottom:
+.no_new_bottom_4:
 				sub.w	d1,d3					; dy
 				sub.w	d0,d2					; dx
-				blt		.line_going_left
-; addq #1,d0
+				blt		.line_going_left_4
+
 				ext.l	d2
 				divs	d3,d2
 				move.w	d2,d6
@@ -746,27 +745,26 @@ df_line_on_right_gouraud:
 				asl.l	#6,d2
 				swap	d1
 
-.pixel_loop_right:
+.pixel_loop_right_4:
 				swap	d1
 				move.w	d1,(a4)+				; store right side brightness entry
 				swap	d1
 				add.l	d2,d1
 				sub.w	a5,d4
-				bge.s	.no_big_step_right
+				bge.s	.no_big_step_right_4
 				add.w	a6,d0
 				add.w	d3,d4
 				move.w	d0,(a3)+				; store right side entry
-				dbra	d5,.pixel_loop_right
-				bra		df_line_flat_gouraud
+				dbra	d5,.pixel_loop_right_4
+				bra		.df_line_flat_gouraud
 
-.no_big_step_right:
+.no_big_step_right_4:
 				add.w	d6,d0
 				move.w	d0,(a3)+				;  store right side entry
-				dbra	d5,.pixel_loop_right
-				bra		df_line_flat_gouraud
+				dbra	d5,.pixel_loop_right_4
+				bra		.df_line_flat_gouraud
 
-.line_going_left:
-; addq #1,d0
+.line_going_left_4:
 				neg.w	d2
 				ext.l	d2
 				divs	d3,d2
@@ -791,27 +789,27 @@ df_line_on_right_gouraud:
 				asl.l	#6,d2
 				swap	d1
 
-.pixel_loop_left:
+.pixel_loop_left_4:
 				swap	d1
 				move.w	d1,(a4)+				; store left entry brightness
 				swap	d1
 				add.l	d2,d1
 				move.w	d0,(a3)+				; store left entry x
 				sub.w	a5,d4
-				bge.s	.no_big_step_left
+				bge.s	.no_big_step_left_4
 
 				sub.w	a6,d0
 				add.w	d3,d4
-				dbra	d5,.pixel_loop_left
-				bra		df_line_flat_gouraud
+				dbra	d5,.pixel_loop_left_4
+				bra		.df_line_flat_gouraud
 
-.no_big_step_left:
+.no_big_step_left_4:
 				sub.w	d6,d0
-				dbra	d5,.pixel_loop_left
+				dbra	d5,.pixel_loop_left_4
 
-df_line_flat_gouraud:
-df_both_behind_gouraud:
-				dbra	d7,df_side_loop_gouraud
+.df_line_flat_gouraud:
+.df_both_behind_gouraud:
+				dbra	d7,.df_side_loop_gouraud
 
 
 ; I think wwhat happens is that the above code records lots of left/right pixel
@@ -825,10 +823,6 @@ df_past_sides:
 				addq	#2,a0
 				move.w	#SCREEN_WIDTH,draw_ScanlineStep_w	; moving from one horizontal line to the next
 												; floors walk downwards
-
-; move.l FASTBUFFER2,a6
-; add.l BIGMIDDLEY,a6
-; move.l a6,REFPTR
 
 				move.l	Vid_FastBufferPtr_l,a6
 				add.l	BIGMIDDLEY,a6			; pointer to middle line of screen
@@ -853,39 +847,6 @@ df_past_sides:
 				; add.w	xwobxoff,d6				; this was adding xwobxoff to d7, was this a bug?
 				add.w	xwobxoff,d7
 				add.w	xwobzoff,d6
-***************************************************************remove later
-				; tst.b	Vid_FullScreen_b
-				; bra.s	.shiftit
-
-				; ;ext.l	d6
-				; ;ext.l	d7
-				; ;asl.l	#2,d6		; Fullscreen : scale world by *4/3,
-				; ;asl.l	#2,d7
-				; ;divs	#3,d6
-				; ;divs	#3,d7
-				; ;swap	d6
-				; ;swap	d7
-				; ;clr.w	d6
-				; ;clr.w	d7
-				; ;asr.l	#2,d6
-				; ;asr.l	#2,d7
-
-				; ; stll don't really understand why the render aspect ratio gets rolled into here
-				; ; as these are supposed to be the viewer/s position in the world
-				; ;muls.w	#21845,d6				; (4/3<<16)/4
-				; ;muls.w	#21845,d7
-
-				; ; Change suggestion by AL
-				; muls.w	#19661,d6				; (5/6<<16)/4
-				; muls.w	#19661,d7
-
-				; bra.s	.donsht
-
-; .shiftit:
-
-***************************************************************
-; divs #3,d6
-; divs #3,d7
 				swap	d6
 				swap	d7
 				clr.w	d6
@@ -893,7 +854,6 @@ df_past_sides:
 				asr.l	#1,d6
 				asr.l	#1,d7
 
-;.donsht:
 				move.w	scaleval(pc),d3			; FIMXE: is this an opportunity to scale for Vid_DoubleWidth_b/Vid_DoubleHeight_b?
 				beq.s	.same_scale
 				bgt.s	.scale_down
