@@ -1658,6 +1658,8 @@ zoff34:			dc.w	0
 scosval:		dc.w	0
 ssinval:		dc.w	0
 
+draw_UseGouraudFlats_b:		dc.w	0
+
 			; Floor drawing
 df_past_floor_bright:
 
@@ -1744,7 +1746,6 @@ df_scale_prog:
 				move.w	leftedge(pc),d6
 
 .nomultleftB:
-
 				move.w	d4,startsmoothx
 				move.w	d5,startsmoothz
 
@@ -1798,7 +1799,6 @@ df_no_mult_left:		;		final					start coordinate in floor texture space
 				asr.l	#7,d2					; dt/dx / 128 = dt/dx << 8
 
 df_done_all_mult:
-
 				move.w	d1,a4					; save ds/dx and dt/dx
 				move.w	d2,a5
 
@@ -1843,7 +1843,7 @@ df_all_into_first:
 
 				move.w	startsmoothx,d3
 
-tstwat:
+;tstwat:
 
 				tst.b	draw_UseWater_b
 				bne		draw_WaterSurface
@@ -1852,38 +1852,35 @@ tstwat:
 
 				bra		draw_GoraudFloor
 
-ordinary:
+;ordinary:
 				moveq	#0,d0
 
-				dbra	d7,df_across_screen
+				dbra	d7,.df_across_screen
 				rts
 
-draw_UseGouraudFlats_b:		dc.w	0
-
-				align 4
-df_back_before: ; we branch backwards to get here.
+.df_back_before: ; we branch backwards to get here.
 				and.w	d1,d5
 				move.b	(a0,d5.w*4),d0
 				add.w	a4,d3
 				addx.l	d6,d5
 				move.w	(a1,d0.w*2),(a3)
 				addq	#4,a3
-				dbcs	d7,df_across_screen
-				dbcc	d7,df_back_before
-				bra.s	past1
+				dbcs	d7,.df_across_screen
+				dbcc	d7,.df_back_before
+				bra.s	.past1
 
-df_across_screen:
+.df_across_screen:
 				and.w	d1,d5
 				move.b	(a0,d5.w*4),d0
 				add.w	a4,d3
 				addx.l	d2,d5
 				move.w	(a1,d0.w*2),(a3)
 				addq	#4,a3
-				dbcs	d7,df_across_screen
-				dbcc	d7,df_back_before
+				dbcs	d7,.df_across_screen
+				dbcc	d7,.df_back_before
 
-past1:
-				bcc.s	df_goto_across
+.past1:
+				bcc.s	.df_goto_across
 
 				move.w	d4,d7
 				bne.s	.notdoneyet
@@ -1899,24 +1896,24 @@ past1:
 				sub.w	d7,d4
 				addq	#4,a3
 
-				dbra	d7,df_back_before
+				dbra	d7,.df_back_before
 				rts
 
 
-df_goto_across:
+.df_goto_across:
 				move.w	d4,d7
-				bne.s	.notdoneyet
+				bne.s	.notdoneyet2
 				rts
 
-.notdoneyet:
+.notdoneyet2:
 				cmp.w	#32,d7
-				ble.s	.notoowide
+				ble.s	.notoowide2
 				move.w	#32,d7
 
-.notoowide
+.notoowide2:
 				sub.w	d7,d4
 				addq	#4,a3
-				dbra	d7,df_across_screen
+ 				dbra	d7,.df_across_screen
 				rts
 
 				align 4
@@ -2107,11 +2104,11 @@ draw_WaterSurface:
 				asr.w	#5,d0
 				addq	#4,d0
 				cmp.w	df_DistToBottom_w,d0
-				blt.s	oknotoffbototot
+				blt.s	.oknotoffbototot
 				move.w	df_DistToBottom_w,d0
 				subq	#1,d0
 
-oknotoffbototot:
+.oknotoffbototot:
 
 ; move.w draw_Distance_l,d3
 ; asr.w #7,d3
