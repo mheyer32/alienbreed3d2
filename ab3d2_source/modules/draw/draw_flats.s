@@ -32,7 +32,7 @@ Draw_Flats:
 				beq.s	.oknon
 
 				tst.b	draw_DoAnyWater_b
-				beq		df_nothing_to_draw
+				beq		.df_nothing_to_draw
 
 .oknon:
 				move.w	d6,d7
@@ -43,35 +43,34 @@ Draw_Flats:
 				blt		df_check_for_water			;
 
 				cmp.l	Draw_BottomOfRoom_l,d7
-				bgt.s	df_nothing_to_draw
+				bgt.s	.df_nothing_to_draw
 
 				move.w	Draw_LeftClip_w,d7
 				cmp.w	Draw_RightClip_w,d7
-				bge.s	df_nothing_to_draw			; don't draw if there's no room betwen left and Draw_RightClip_w
+				bge.s	.df_nothing_to_draw			; don't draw if there's no room betwen left and Draw_RightClip_w
 
 				sub.w	flooryoff,d6			; (floorY - viewerY)
 
-				bgt.s	df_below_player				; floor is df_below_player
-				blt.s	df_above_player				; floor is above
+				bgt.s	.df_below_player				; floor is df_below_player
+				blt.s	.df_above_player				; floor is above
 
 				tst.b	draw_UseWater_b
-				beq.s	.not_water
+				beq.s	.df_nothing_to_draw
 
 				move.l	ZonePtr_l,a1
 				move.w	(a1),d7
 				cmp.w	Draw_CurrentZone_w,d7
 
-				bne.s	.not_water
+				bne.s	.df_nothing_to_draw
 
 				st		draw_FillScreenWater_b
 
-.not_water:
-df_nothing_to_draw:
+.df_nothing_to_draw:
 				move.w	(a0)+,d6				; sides-1
 				lea		10(a0,d6.w*2),a0		; 2*(sides-1) + 10 skip sides
 				rts
 
-df_above_player:
+.df_above_player:
 				tst.b	draw_UseWater_b
 				beq.s	.not_water
 
@@ -80,34 +79,33 @@ df_above_player:
 				cmp.w	Draw_CurrentZone_w,d7
 				bne.s	.not_water
 
-				;move.b	#$f,draw_FillScreenWater_b
 				st      draw_FillScreenWater_b
 
 				; Is above camera
 .not_water:
                 btst	#1,d0					; If its above the player and if its not a ceiling (a floor?), skip it
-				beq.s	df_nothing_to_draw
+				beq.s	.df_nothing_to_draw
 
 				; its a ceiling
 				move.w	Vid_ViewHorizonY_w,d7
 				sub.w	draw_TopClip_w,d7
-				ble.s	df_nothing_to_draw
+				ble.s	.df_nothing_to_draw
 
 				move.w	#1,d0
 				st      df_FlatIsAbove_w
 
 				neg.w	d6
-				bra.s	df_not_below
+				bra.s	.df_not_below
 
 				; is below camera
-df_below_player:
+.df_below_player:
 				move.w	draw_BottomClip_w,d7
 				sub.w	Vid_ViewHorizonY_w,d7
-				ble.s	df_nothing_to_draw		; don't draw if no room between screen center amd bottom clip
+				ble.s	.df_nothing_to_draw		; don't draw if no room between screen center amd bottom clip
 
-df_not_below:
+.df_not_below:
 				btst	#0,d0					; if its below the player and is not a floor, skip it
-				beq.s	df_nothing_to_draw
+				beq.s	.df_nothing_to_draw
 
 				move.w	d6,df_ViewToFloorDist_w	; (floorY - ViewerY) in worldspace
 				;		|
@@ -136,10 +134,10 @@ df_not_below:
 				lsr.l	#8,d6
 
 ; visible line
-				beq		df_nothing_to_draw
+				beq		.df_nothing_to_draw
 
 				cmp.l	#32767,d6
-				bgt		df_nothing_to_draw
+				bgt		.df_nothing_to_draw
 
 				move.w	d6,df_MinZ_w
 				move.w	d7,df_BottomLine_w
@@ -202,10 +200,10 @@ df_not_below:
 				eor.b	d4,d6					; if some were left of left clip and the others right of right clip
 												; some floor covers the clip region
 												; only if they are all left or all right, nothing needs to be drawn
-				bne		df_nothing_to_draw
+				bne		.df_nothing_to_draw
 
 .df_some_floor_to_draw:
-				DEV_CHECK_SET	SKIP_FLATS,df_nothing_to_draw
+				DEV_CHECK_SET	SKIP_FLATS,.df_nothing_to_draw
 				DEV_INC.w	VisibleFlats
 				tst.b	draw_UseGouraudFlats_b
 				bne		df_gouraud_sides
