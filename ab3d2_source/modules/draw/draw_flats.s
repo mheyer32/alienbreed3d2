@@ -1,8 +1,7 @@
 * floor polygon
 
 ;numsidestd:		dc.w	0
-df_BottomLine_w:
-				dc.w	0
+df_BottomLine_w:	dc.w	0
 
 df_check_for_water:
 				tst.b	draw_UseWater_b
@@ -13,7 +12,6 @@ df_check_for_water:
 				cmp.w	Draw_CurrentZone_w,d7
 				bne.s	.not_water
 
-				;move.b	#$f,draw_FillScreenWater_b
 				st      draw_FillScreenWater_b
 
 .not_water:
@@ -93,7 +91,6 @@ Draw_Flats:
 
 				move.w	#1,d0
 				st      df_FlatIsAbove_w
-
 				neg.w	d6
 				bra.s	.df_not_below
 
@@ -182,7 +179,6 @@ Draw_Flats:
 
 .no_right_clip_needed:
 				st		d5
-
 .nos:
 				bra		.can_tell
 
@@ -314,6 +310,7 @@ Draw_Flats:
 				lea		(a3,d1*2),a3			; start of left side buffer
 				cmp.w	df_TopClip_w(pc),d1
 				bge.s	.no_new_top
+
 				move.w	d1,df_TopClip_w
 
 .no_new_top:
@@ -392,7 +389,9 @@ Draw_Flats:
 
 				cmp.w	df_TopClip_w(pc),d1
 				bge.s	.no_new_top_2
+
 				move.w	d1,df_TopClip_w
+
 .no_new_top_2:
 				cmp.w	df_BottomClip_w(pc),d3
 				ble.s	.no_new_bottom_2
@@ -444,6 +443,7 @@ Draw_Flats:
 				move.w	d0,(a3)+
 				sub.w	d2,d4
 				bge.s	.no_big_step_left_2
+
 				sub.w	d1,d0
 				add.w	d3,d4
 				dbra	d5,.pixel_loop_left_2
@@ -594,10 +594,10 @@ df_gouraud_sides:
 .df_line_not_flat_gouraud:
 				st		draw_DoDraw_b
 				bgt		.df_line_on_right_gouraud
+
 				move.l	#LeftSideTable_vw,a3
 				exg		d1,d3
 				exg		d0,d2
-
 				lea		(a3,d1*2),a3			; left side entry
 				lea		LeftBrightTable_vw-LeftSideTable_vw(a3),a4 ; left side brightness entry
 
@@ -649,6 +649,7 @@ df_gouraud_sides:
 				add.l	d2,d1
 				sub.w	a5,d4
 				bge.s	.no_big_step_right_3
+
 				add.w	a6,d0
 				add.w	d3,d4
 				dbra	d5,.pixel_loop_right_3
@@ -691,6 +692,7 @@ df_gouraud_sides:
 				add.l	d2,d1
 				sub.w	a5,d4
 				bge.s	.no_big_step_left
+
 				sub.w	a6,d0
 				add.w	d3,d4
 				move.w	d0,(a3)+				; store left side entry
@@ -752,6 +754,7 @@ df_gouraud_sides:
 				add.l	d2,d1
 				sub.w	a5,d4
 				bge.s	.no_big_step_right_4
+
 				add.w	a6,d0
 				add.w	d3,d4
 				move.w	d0,(a3)+				; store right side entry
@@ -819,11 +822,9 @@ df_gouraud_sides:
 
 ; Here we setup the actual line drawing
 df_past_sides:
-
 				addq	#2,a0
 				move.w	#SCREEN_WIDTH,draw_ScanlineStep_w	; moving from one horizontal line to the next
 												; floors walk downwards
-
 				move.l	Vid_FastBufferPtr_l,a6
 				add.l	BIGMIDDLEY,a6			; pointer to middle line of screen
 				move.w	(a0)+,d6				; floor scale?
@@ -853,7 +854,6 @@ df_past_sides:
 				clr.w	d7
 				asr.l	#1,d6
 				asr.l	#1,d7
-
 				move.w	scaleval(pc),d3			; FIMXE: is this an opportunity to scale for Vid_DoubleWidth_b/Vid_DoubleHeight_b?
 				beq.s	.same_scale
 				bgt.s	.scale_down
@@ -1385,7 +1385,6 @@ df_pre_dont_draw_floor_gouraud:
 				move.l	(a7)+,a0
 				rts
 
-
 ; Gouraud floor line drawing
 
 df_do_floor_no_clip_gouraud:
@@ -1396,11 +1395,9 @@ df_do_floor_no_clip_gouraud:
 				move.w	d2,rightedge
 				sub.w	d1,d2
 				move.l	a2,d6
-
 				asr.l	#4,d6
 				mulu.w	OneOverN_vw(pc,d0.w*2),d6
 				asr.l	#8,d6	; from n << 20 down to n << 8
-
 				move.l	d6,d5
 				asr.l	#7,d5
 				asr.l	#2,d5
@@ -1411,6 +1408,7 @@ df_do_floor_no_clip_gouraud:
 				bge.s	.okbl
 
 				moveq	#0,d1
+
 .okbl:
 				cmp.w	#30,d1
 				ble.s	.okdl
@@ -1421,6 +1419,7 @@ df_do_floor_no_clip_gouraud:
 				move.w	RightBrightTable_vw-LeftSideTable_vw(a4),d3
 				add.w	d5,d3
 				bge.s	.okbr
+
 				moveq	#0,d3
 
 .okbr:
@@ -1577,6 +1576,7 @@ df_scale_prog:
 				move.w	scaleval(pc),d3
 				beq.s	.same_scale
 				bgt.s	.scale_down
+
 				; scale up
 				neg.w	d3
 				asr.l	d3,d1
@@ -1794,10 +1794,10 @@ df_scale_prog:
 				dbra	d7,.df_back_before
 				rts
 
-
 .df_goto_across:
 				move.w	d4,d7
 				bne.s	.not_done_yet_2
+
 				rts
 
 .not_done_yet_2:
