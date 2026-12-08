@@ -1,6 +1,5 @@
 * floor polygon
 
-;numsidestd:		dc.w	0
 df_BottomLine_w:	dc.w	0
 
 df_check_for_water:
@@ -12,7 +11,7 @@ df_check_for_water:
 				cmp.w	Draw_CurrentZone_w,d7
 				bne.s	.not_water
 
-				st      draw_FillScreenWater_b
+				move.b  #$f,draw_FillScreenWater_b ; non-negative true for half-full
 
 .not_water:
 				move.w	(a0)+,d6		 ; # sides-1
@@ -77,7 +76,7 @@ Draw_Flats:
 				cmp.w	Draw_CurrentZone_w,d7
 				bne.s	.not_water
 
-				st      draw_FillScreenWater_b
+				move.b	#$f,draw_FillScreenWater_b ; truthy, non-negative for half-full
 
 				; Is above camera
 .not_water:
@@ -130,7 +129,7 @@ Draw_Flats:
 				mulu.w	OneOverN_vw(pc,d7.w*2),d6
 				lsr.l	#8,d6
 
-; visible line
+				; visible line
 				beq		.df_nothing_to_draw
 
 				cmp.l	#32767,d6
@@ -139,8 +138,8 @@ Draw_Flats:
 				move.w	d6,df_MinZ_w
 				move.w	d7,df_BottomLine_w
 
-; Go round each point finding out
-; if it should be visible or not.
+				; Go round each point finding out
+				; if it should be visible or not.
 
 				move.l	a0,-(a7)
 				move.w	(a0)+,d7				; number of sides
@@ -150,7 +149,6 @@ Draw_Flats:
 				moveq	#0,d5					; some points fully between left and right clip
 				moveq	#0,d6					; some points right of right clip
 				sf		df_ClippingRequired_b	; some clipping will be necessary?
-
 
 .corner_process_loop:
 				; figure out if any left/right clipping is necessary
@@ -211,7 +209,7 @@ Draw_Flats:
 				move.l	#OnScreen_vl,a2
 				move.w	(a0)+,d7				; no of sides
 
-; clip floor polygon against closest possible visible z (due to bottom/top clipping) "df_MinZ_w"
+				; clip floor polygon against closest possible visible z (due to bottom/top clipping) "df_MinZ_w"
 .sideloop:
 				move.w	df_MinZ_w,d6
 				move.w	(a0)+,d1				; floor line point indices
@@ -292,7 +290,7 @@ Draw_Flats:
 				divs	d4,d1					; YPos / first z
 				divs	d5,d3					; YPos / second z
 
-				; line is  now in (d0/d1 )(d2/d3)  x/y
+				; line is  now in (d0/d1)(d2/d3)  x/y
 				; now "draw" the projected line into the line buffer which stores X
 				; values
 .df_line_clipped:
@@ -385,7 +383,7 @@ Draw_Flats:
 
 ; Is this "drawing" right line into a buffer, storing the X values into a3
 .df_line_on_right:
-				lea		(a3,d1*2),a3			;right line entry start
+				lea		(a3,d1*2),a3			; right line entry start
 
 				cmp.w	df_TopClip_w(pc),d1
 				bge.s	.no_new_top_2
@@ -451,7 +449,7 @@ Draw_Flats:
 
 .no_big_step_left_2:
 				sub.w	d6,d0
-				dbra	d5,.pixel_loop_left_2 ; ??
+				dbra	d5,.pixel_loop_left_2
 
 .df_line_flat:
 .df_both_behind:
@@ -498,7 +496,6 @@ df_gouraud_sides:
 .okpos2:
 				sub.w	#300,d4
 				move.w	d4,df_sbr_w
-
 				move.w	6(a1,d1*8),d4			;first z
 				cmp.w	d6,d4
 				bgt		.df_first_in_front_gouraud
@@ -507,7 +504,7 @@ df_gouraud_sides:
 				cmp.w	d6,d5
 				ble		.df_both_behind_gouraud
 
-				;** line must be on left and partially behind.
+				; line must be on left and partially behind.
 				sub.w	d5,d4
 
 				move.w	df_fbr_w,d0
@@ -544,7 +541,7 @@ df_gouraud_sides:
 				cmp.w	d6,d5
 				bgt		.df_both_in_front_gouraud
 
-;** line must be on right and partially behind.
+				; line must be on right and partially behind.
 				sub.w	d4,d5					; dz
 
 				move.w	df_sbr_w,d2
@@ -564,7 +561,7 @@ df_gouraud_sides:
 				ext.l	d2
 				asl.l	#7,d2
 				add.l	(a1,d1*8),d2
-				move.w	df_MinZ_w,d5					; MinZ = nearclip distance?
+				move.w	df_MinZ_w,d5			; MinZ = nearclip distance?
 				move.w	(a2,d1*2),d0
 				divs	d5,d2
 				add.w	Vid_CentreX_w,d2
@@ -574,9 +571,8 @@ df_gouraud_sides:
 				bra		.df_line_clipped_gouraud
 
 .df_both_in_front_gouraud:
-;* Also, usefully enough, both are on-screen
-;* so no bottom clipping is needed.
-
+				; Also, usefully enough, both are on-screen
+				; so no bottom clipping is needed.
 				move.w	(a2,d1*2),d0			; first x
 				move.w	(a2,d3*2),d2			; second x
 				move.l	df_YPos_l,d1
@@ -838,7 +834,7 @@ df_past_sides:
 				tst.b   df_FlatIsAbove_w
 				beq		.df_ground_floor
 
-; on ceiling:
+				; on ceiling:
 				move.w	#-SCREEN_WIDTH,draw_ScanlineStep_w	; ceilings are walked bottom to top
 				suba.w	#SCREEN_WIDTH,a6
 
@@ -854,7 +850,7 @@ df_past_sides:
 				clr.w	d7
 				asr.l	#1,d6
 				asr.l	#1,d7
-				move.w	draw_ScaleVal_w(pc),d3			; FIMXE: is this an opportunity to scale for Vid_DoubleWidth_b/Vid_DoubleHeight_b?
+				move.w	draw_ScaleVal_w(pc),d3		; FIMXE: is this an opportunity to scale for Vid_DoubleWidth_b/Vid_DoubleHeight_b?
 				beq.s	.same_scale
 				bgt.s	.scale_down
 
@@ -906,14 +902,14 @@ df_past_scale:
 
 				; Vid_DoubleHeight_b rendering
 				move.l	a0,-(a7)
-				move.w	draw_ScanlineStep_w,d1				; line to line in screen
-				add.w	d1,draw_ScanlineStep_w				; x2
+				move.w	draw_ScanlineStep_w,d1		; line to line in screen
+				add.w	d1,draw_ScanlineStep_w		; x2
 				move.l	#LeftSideTable_vw,a4
 				move.w	df_TopClip_w(pc),d1
-				tst.b	df_FlatIsAbove_w					; is above camera?
+				tst.b	df_FlatIsAbove_w			; is above camera?
 				beq.s	.df_clip_floor				; no, its a floor!
 
-; Its a ceiling, clip it to top/bottom
+; It's a ceiling, clip it to top/bottom
 ; For ceilings, the top and bottom have reversed roles
 ; The ceiling's +Y goes "up" on the screen, with Vid_ViewHorizonY_w of screen mapping to 0.
 ; That's why there's the gymnastics with ; (Vid_ViewHorizonY_w - N) to transform the
@@ -930,19 +926,19 @@ df_past_scale:
 				subq	#1,d7
 				sub.w	d1,d7
 				move.w	d7,df_DistToBottom_w
-				move.w	df_BottomClip_w(pc),d7			; bottom of floor
+				move.w	df_BottomClip_w(pc),d7	; bottom of floor
 				move.w	Vid_ViewHorizonY_w,d3
 				move.w	d3,d4
 				sub.w	draw_TopClip_w,d3
 				sub.w	draw_BottomClip_w,d4
 				cmp.w	d3,d1
-				bge		df_pre_dont_draw_floor		; top_of_floor >= (Vid_ViewHorizonY_w-draw_TopClip_w)
+				bge		df_pre_dont_draw_floor	; top_of_floor >= (Vid_ViewHorizonY_w-draw_TopClip_w)
 
 				cmp.w	d4,d7
-				blt		df_pre_dont_draw_floor		; bottom_of_floor < (Vid_ViewHorizonY_w-draw_BottomClip_w) ?
+				blt		df_pre_dont_draw_floor	; bottom_of_floor < (Vid_ViewHorizonY_w-draw_BottomClip_w) ?
 
 				cmp.w	d4,d1
-				bge.s	.no_clip_top_roof			; top_of_floor >= (Vid_ViewHorizonY_w-draw_BottomClip_w)  ?
+				bge.s	.no_clip_top_roof		; top_of_floor >= (Vid_ViewHorizonY_w-draw_BottomClip_w)  ?
 
 				move.w	d4,d1					; clip top_of_floor to (Vid_ViewHorizonY_w-draw_BottomClip_w)
 
@@ -953,8 +949,8 @@ df_past_scale:
 				move.w	d3,d7
 				bra		.df_done_clip
 
-; Its a floor, clip it to top/bottom
-; FIXME: didn't we already clip to the bottom clip (minZ) ?
+				; It's a floor, clip it to top/bottom
+				; FIXME: didn't we already clip to the bottom clip (minZ) ?
 
 .df_clip_floor:
 				move.w	Vid_BottomY_w,d7
@@ -973,18 +969,18 @@ df_past_scale:
 				move.w	draw_BottomClip_w,d4
 				sub.w	Vid_ViewHorizonY_w,d4
 				cmp.w	d4,d1
-				bge		df_pre_dont_draw_floor		; top >= (draw_BottomClip_w - Vid_ViewHorizonY_w)
+				bge		df_pre_dont_draw_floor	; top >= (draw_BottomClip_w - Vid_ViewHorizonY_w)
 
 				move.w	draw_TopClip_w,d3
 				sub.w	Vid_ViewHorizonY_w,d3
 				cmp.w	d3,d1
-				bge.s	.no_clip_top_floor			; top >= (draw_TopClip_w - Vid_ViewHorizonY_w)
+				bge.s	.no_clip_top_floor		; top >= (draw_TopClip_w - Vid_ViewHorizonY_w)
 
 				move.w	d3,d1					; clip top_of_floor to (draw_TopClip_w - Vid_ViewHorizonY_w)
 
 .no_clip_top_floor:
 				cmp.w	d3,d7
-				ble		df_pre_dont_draw_floor		; (bottom) <= (draw_TopClip_w - Vid_ViewHorizonY_w) : bottom <= draw_TopClip_w (bottom of floor above draw_TopClip_w)
+				ble		df_pre_dont_draw_floor	; (bottom) <= (draw_TopClip_w - Vid_ViewHorizonY_w) : bottom <= draw_TopClip_w (bottom of floor above draw_TopClip_w)
 
 				cmp.w	d4,d7
 				blt.s	.df_done_clip			; (bottom) < (draw_BottomClip_w)
@@ -998,18 +994,18 @@ df_past_scale:
 				lea		(a4,d1*2),a4			; adress of first floor/roof line
 				addq	#1,d7
 				sub.w	d1,d7					; number of lines
-				asr.w	#1,d7					; number of lines /2 for Vid_DoubleHeight_b
-				ble		df_pre_dont_draw_floor		; nothing left?
+				asr.w	#1,d7					; number of lines/2 for Vid_DoubleHeight_b
+				ble		df_pre_dont_draw_floor	; nothing left?
 
 				asr.w	#1,d1					; top line/2 for Vid_DoubleHeight_b
-				move.w	df_ViewToFloorDist_w,d0		; ydist<<6 to floor/ceiling	; distance of viewer to floor
-;***************************************************************
-;could this be screen width * 0.33333 ?
-				tst.b	Vid_FullScreen_b
-				beq.s .small_screen
+				move.w	df_ViewToFloorDist_w,d0	; ydist<<6 to floor/ceiling	; distance of viewer to floor
 
+				tst.b	Vid_FullScreen_b
+				beq.s	.small_screen
+
+				; FS Aspect adjustment ratio. 64 is for small, so 64*(320/192) ~= 106.67
 				muls	#107,d0
-				bra	.full_screen
+				bra		.full_screen
 
 .small_screen:
 				; FIXME: why muls here? Is this addressing the floor tile row?
@@ -1021,8 +1017,7 @@ df_past_scale:
 				ENDC
 
 .full_screen:
-;***************************************************************
-				move.l	d0,a2					; a2
+				move.l	d0,a2
 				move.w	d1,d0
 				bne.s	.not_zero
 
@@ -1030,12 +1025,12 @@ df_past_scale:
 
 .not_zero:
 				add.w	d0,d0					; start line# *2 Vid_DoubleHeight_b
-				muls.w	draw_ScanlineStep_w,d1				; top line in screen times renderwidth (typical 320)
+				muls.w	draw_ScanlineStep_w,d1	; top line in screen times renderwidth (typical 320)
 				add.l	d1,a6					; this is where we start writing?
 				move.l	Draw_PaletteShadeTablePtr_l,a1
 				add.l	#256*32,a1
 				lea		draw_FloorLine,a5
-				move.w	#4,draw_ToNextLine_w			; line tab advance
+				move.w	#4,draw_ToNextLine_w	; line tab advance
 				bra		df_DoubleHeightPixels
 
 df_SingleHeightPixels:
@@ -1057,13 +1052,13 @@ df_SingleHeightPixels:
 				sub.w	draw_TopClip_w,d3
 				sub.w	draw_BottomClip_w,d4
 				cmp.w	d3,d1
-				bge		df_pre_dont_draw_floor		; top >= Vid_ViewHorizonY_w - draw_TopClip_w
+				bge		df_pre_dont_draw_floor	; top >= Vid_ViewHorizonY_w - draw_TopClip_w
 
 				cmp.w	d4,d7
-				blt		df_pre_dont_draw_floor		; bottom >= Vid_ViewHorizonY_w - bottomclip
+				blt		df_pre_dont_draw_floor	; bottom >= Vid_ViewHorizonY_w - bottomclip
 
 				cmp.w	d4,d1
-				bge.s	.no_clip_top_roof			; top >= Vid_ViewHorizonY_w - bottomclip
+				bge.s	.no_clip_top_roof		; top >= Vid_ViewHorizonY_w - bottomclip
 
 				move.w	d4,d1					; top = Vid_ViewHorizonY_w - bottomclip
 
@@ -1084,18 +1079,18 @@ df_SingleHeightPixels:
 				move.w	draw_BottomClip_w,d4
 				sub.w	Vid_ViewHorizonY_w,d4
 				cmp.w	d4,d1
-				bge		df_pre_dont_draw_floor		; top >= (draw_BottomClip_w - Vid_ViewHorizonY_w)
+				bge		df_pre_dont_draw_floor	; top >= (draw_BottomClip_w - Vid_ViewHorizonY_w)
 
 				move.w	draw_TopClip_w,d3
 				sub.w	Vid_ViewHorizonY_w,d3
 				cmp.w	d3,d1
-				bge.s	.no_clip_top_floor			; top >= (draw_TopClip_w - Vid_ViewHorizonY_w)
+				bge.s	.no_clip_top_floor		; top >= (draw_TopClip_w - Vid_ViewHorizonY_w)
 
 				move.w	d3,d1					; top =  (draw_TopClip_w - Vid_ViewHorizonY_w)
 
 .no_clip_top_floor:
 				cmp.w	d3,d7
-				ble		df_pre_dont_draw_floor		; bottom <=  (draw_TopClip_w - Vid_ViewHorizonY_w)
+				ble		df_pre_dont_draw_floor	; bottom <=  (draw_TopClip_w - Vid_ViewHorizonY_w)
 
 				cmp.w	d4,d7
 				blt.s	.df_done_clip			; bottom <= (draw_BottomClip_w - Vid_ViewHorizonY_w)
@@ -1105,11 +1100,11 @@ df_SingleHeightPixels:
 .df_done_clip:
 				lea		(a4,d1*2),a4			; go to top linetab
 				move.w	df_ViewToFloorDist_w,d0
-;***************************************************************
-;could this be screen width * 0.33333 ?
-				tst.b	Vid_FullScreen_b
-				beq.s .small_screen
 
+				tst.b	Vid_FullScreen_b
+				beq.s	.small_screen
+
+				; FS Aspect adjustment ratio. 64 is for small, so 64*(320/192) ~= 106.67
 				muls	#107,d0
 				bra	.full_screen
 
@@ -1121,9 +1116,8 @@ df_SingleHeightPixels:
 				ext.l	d0
 				lsl.l	#6,d0
 				ENDC
-.full_screen:
-;***************************************************************
 
+.full_screen:
 				move.l	d0,a2
 				sub.w	d1,d7					;  number of lines to draw
 				ble		df_pre_dont_draw_floor
@@ -1138,8 +1132,8 @@ df_SingleHeightPixels:
 				add.l	d1,a6					; renderbuffer start address
 				move.l	Draw_PaletteShadeTablePtr_l,a1
 				add.l	#256*32,a1
-				lea		draw_FloorLine,a5 ; This function ptr has been stored by the very outermost
-				move.w	#2,draw_ToNextLine_w			; lefttab/righttab advance?
+				lea		draw_FloorLine,a5 		; This function ptr has been stored by the very outermost
+				move.w	#2,draw_ToNextLine_w	; lefttab/righttab advance?
 
 df_DoubleHeightPixels:
 				; Low res Nx2 line rendering
@@ -1156,26 +1150,26 @@ df_do_floor:
 				move.w	RightSideTable_vw-LeftSideTable_vw(a4),d2 ; get rightside of line
 				addq	#1,d2					; why? Is the right side X not inclusive?
 				cmp.w	d3,d2					; does this make sense?
-				ble.s	.df_no_draw_line				; rightside <= Draw_LeftClip_w?
+				ble.s	.df_no_draw_line		; rightside <= Draw_LeftClip_w?
 
 				cmp.w	d4,d2
-				ble.s	.df_no_clip_right				; Draw_RightClip_w <= rightside?
+				ble.s	.df_no_clip_right		; Draw_RightClip_w <= rightside?
 
 				move.w	d4,d2					; clip rightside to Draw_RightClip_w
 
 .df_no_clip_right:
 				move.w	(a4),d1					; leftside x
 				cmp.w	d4,d1
-				bge.s	.df_no_draw_line				; leftside >= Draw_RightClip_w?
+				bge.s	.df_no_draw_line		; leftside >= Draw_RightClip_w?
 
 				cmp.w	d3,d1
-				bge.s	.df_no_clip_left				; leftside >= Draw_LeftClip_w
+				bge.s	.df_no_clip_left		; leftside >= Draw_LeftClip_w
 
 				move.w	d3,d1					; leftside = Draw_LeftClip_w
 
 .df_no_clip_left:
 				cmp.w	d1,d2
-				ble.s	.df_no_draw_line				; rightside <= leftside?
+				ble.s	.df_no_draw_line		; rightside <= leftside?
 
 				move.w	d1,leftedge
 				move.w	d2,rightedge
@@ -1464,14 +1458,14 @@ draw_DoDraw_b:
 
 				align 4
 
-***************************
-* Right then, time for the floor
-* routine...
-* For test purposes, give it
-* a3 = point to screen
-* d0= z distance away
-* and Vis_SinVal_w+Vis_CosVal_w must be set up.
-***************************
+;***************************
+;* Right then, time for the floor
+;* routine...
+;* For test purposes, give it
+;* a3 = point to screen
+;* d0 = z distance away
+;* and Vis_SinVal_w+Vis_CosVal_w must be set up.
+;***************************
 
 
 tstwhich:				dc.w	0
@@ -1480,7 +1474,7 @@ leftedge:				dc.w	0
 rightedge:				dc.w	0
 draw_Distance_l:		dc.l	0
 
-********************************************************************************
+; ********************************************************************************
 				; Draw one floor line
 draw_FloorLine:
 				move.l	Draw_FloorTexturesPtr_l,a0
@@ -1671,7 +1665,7 @@ df_scale_prog:
 .nob:			;		smallscreen				left edge insetting
 				moveq	#0,d6
 				move.w	leftedge(pc),d6
-				beq.s	.df_no_mult_left				; skip if at left screen edge already
+				beq.s	.df_no_mult_left		; skip if at left screen edge already
 
 				move.l	d1,a4					; save  width * cos * scale
 				move.l	d2,a5					; save width * sin * scale
