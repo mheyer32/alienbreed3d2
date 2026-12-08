@@ -829,7 +829,7 @@ df_past_sides:
 				add.l	BIGMIDDLEY,a6			; pointer to middle line of screen
 				move.w	(a0)+,d6				; floor scale?
 				add.w	SMALLIT,d6
-				move.w	d6,scaleval
+				move.w	d6,draw_ScaleVal_w
 				move.w	(a0)+,d6
 				move.w	d6,df_FloorTextureIndex_w
 				move.w	(a0)+,d6
@@ -854,7 +854,7 @@ df_past_sides:
 				clr.w	d7
 				asr.l	#1,d6
 				asr.l	#1,d7
-				move.w	scaleval(pc),d3			; FIMXE: is this an opportunity to scale for Vid_DoubleWidth_b/Vid_DoubleHeight_b?
+				move.w	draw_ScaleVal_w(pc),d3			; FIMXE: is this an opportunity to scale for Vid_DoubleWidth_b/Vid_DoubleHeight_b?
 				beq.s	.same_scale
 				bgt.s	.scale_down
 
@@ -868,8 +868,8 @@ df_past_sides:
 				asl.l	d3,d7
 
 .same_scale:
-				move.l	d6,sxoff
-				move.l	d7,szoff
+				move.l	d6,df_SXOff_l
+				move.l	d7,df_SZOff_l
 				bra		df_past_scale
 
 
@@ -1547,14 +1547,14 @@ draw_FloorLine:
 				dc.w	512*30
 				dc.w	512*31
 
-widthleft:		dc.w	0
-scaleval:		dc.w	0
-sxoff:			dc.l	0						; viewer position in floor texture space?
-szoff:			dc.l	0
-xoff34:			dc.w	0
-zoff34:			dc.w	0
-scosval:		dc.w	0
-ssinval:		dc.w	0
+;widthleft:		dc.w	0
+df_SXOff_l:		   dc.l	0						; viewer position in floor texture space?
+df_SZOff_l:		   dc.l	0
+draw_ScaleVal_w:	dc.w	0
+;xoff34:		dc.w	0
+;zoff34:		dc.w	0
+;scosval:		dc.w	0
+;ssinval:		dc.w	0
 
 draw_UseGouraudFlats_b:		dc.w	0
 
@@ -1573,7 +1573,7 @@ df_past_floor_bright:
 				asr.l	#2,d1
 
 df_scale_prog:
-				move.w	scaleval(pc),d3
+				move.w	draw_ScaleVal_w(pc),d3
 				beq.s	.same_scale
 				bgt.s	.scale_down
 
@@ -1611,8 +1611,8 @@ df_scale_prog:
 
 				sub.l	d6,d5					; left s= -1 * -1 * (dist * sin * scale * 0.75) + (dist * cos * scale)
 
-				add.l	sxoff,d4				; d4/d5 is the texture starting position?
-				add.l	szoff,d5
+				add.l	df_SXOff_l,d4				; d4/d5 is the texture starting position?
+				add.l	df_SZOff_l,d5
 
 				tst.b	Vid_FullScreen_b
 				beq.s	.nob
