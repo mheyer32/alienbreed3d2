@@ -2119,6 +2119,6 @@ draw_WaterSurfaceDouble:
 
 draw_UseWater_b:	dc.w	0
 					dc.w	0
-df_StartSmoothX_w:	dc.w	0
-					dc.w	0
-df_StartSmoothZ_w:	dc.w	0
+;df_StartSmoothX_w:	dc.w	0
+;					dc.w	0
+;df_StartSmoothZ_w:	dc.w	0
