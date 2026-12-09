@@ -2,8 +2,8 @@
 
 draw_GoraudFloor:
 				moveq   #0,d0
-				move.w	leftbright,d0
-				move.w  brightspd,d4
+				move.w	df_LeftBright_w,d0
+				move.w  df_BrightStep_w,d4
 				move.l  d2,a2
 
 				and.l   d1,d5

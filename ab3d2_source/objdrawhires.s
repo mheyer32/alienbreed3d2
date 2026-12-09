@@ -2328,7 +2328,7 @@ checkbeh:
 				sub.l	d0,d2
 				move.l	d2,polybright
 				move.l	#draw_2DPointsProjected_vl,a3
-				sf		drawit
+				sf		draw_DoDraw_b
 				tst.b	draw_Gouraud_b
 				bne.s	usegour
 
@@ -2340,9 +2340,9 @@ usegour:
 				bsr		draw_PutInLinesGouraud
 
 dontusegour:
-				move.w	#SCREEN_WIDTH,linedir
+				move.w	#SCREEN_WIDTH,draw_ScanlineStep_w
 				move.l	Vid_FastBufferPtr_l,a6
-				tst.b	drawit(pc)
+				tst.b	draw_DoDraw_b(pc)
 				beq		polybehind
 
 				move.l	#draw_PolyTopTab_vw,a4
@@ -3149,7 +3149,7 @@ draw_PutInLines:
 				add.w	d2,d6
 
 .okt:
-				st		drawit
+				st		draw_DoDraw_b
 				add.w	d6,d6
 				lea		(a4,d6.w*8),a4
 				asr.w	#1,d6
@@ -3272,7 +3272,7 @@ this_line_on_top:
 				add.w	d2,d6
 
 .okt:
-				st		drawit
+				st		draw_DoDraw_b
 				add.w	d6,d6
 				lea		(a4,d6.w*8),a4
 				asr.w	#1,d6
@@ -3418,7 +3418,7 @@ piglloop:
 				add.w	d2,d6
 
 .okt:
-				st		drawit
+				st		draw_DoDraw_b
 				add.w	d6,d6
 				lea		(a4,d6.w*8),a4
 				asr.w	#1,d6
@@ -3558,7 +3558,7 @@ this_line_on_top_gouraud:
 				move.w	d6,draw_OffLeftBy_w
 				add.w	d2,d6
 .okt:
-				st		drawit
+				st		draw_DoDraw_b
 				add.w	d6,d6
 				lea		(a4,d6.w*8),a4
 				asr.w	#1,d6
