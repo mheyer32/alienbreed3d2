@@ -50,28 +50,10 @@ Note that the sine table contains 8192 entries, comprising two complete cycles o
 
 ### Game Link Data Format
 
-The game exports many definitions to a database file. This contains the file location and description of the main assets as well as animation definitions and other key properties of each entity.
+See: [GameLink Documentation](./GameLink.md)
+
+### Potentially Visible Set Logic
+
+See: [PVS](./PVS.md)
 
 
-| Offset | What | Remarks |
-| - | - | - |
-| 0x00000000 | Level Directory Name | 64 bytes, zero-padded |
-| 0x00000020 | Level Names | 20 bytes per entry, space-padded |
-| 0x000002C0 | Bitmap Graphic File Names | 64 bytes per entry, zero-padded |
-| 0x00000A40 | Sound File Names | 64 bytes per entry, zero-padded |
-| 0x00001940 | Floor Tile File Name | 64 bytes, zero-padded |
-| 0x00001980 | Model Texture Tile File Name | 64 bytes, zero-padded |
-| 0x000019C0 | Data 1 | TBC |
-| 0x00003230 | Ammo Names | 20 bytes per entry, zero-padded |
-| 0x000033C0 | Weapon Names | 20 bytes per entry, zero-padded |
-| 0x00003488 | Data 2 | TBC |
-| 0x000034D8 | Alien Names | 20 bytes per entry, zero-padded |
-| 0x00003668 | Data 3 | TBC |
-| 0x000057C4 | Vector Names | 20 bytes per entry, zero-padded |
-| 0x00005A00 | Data 4 | TBC |
-| 0x00013FE0 | Vector File Names | 64 bytes per entry, zero-padded |
-| 0x00014760 | Wall Texture File Names | 64 bytes per entry, zero-padded |
-| 0x00014B60 | Data 5 | TBC |
-| 0x00014CC0 | Level Music File Names | 64 bytes per entry, zero-padded |
-| 0x000150C0 | Data 6 | TBC |
-| 0x000150FB | Last Byte | End of file |
