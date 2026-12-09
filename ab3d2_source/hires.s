@@ -3223,20 +3223,6 @@ DrawDisplay:
 				asr.l	#6,d0					; Plr_YOff_l << 10
 				move.w	d0,flooryoff			; Plr_YOff_l << 10
 
-				;move.w	Plr_XOff_l,d6
-				;move.w	d6,d3
-				;asr.w	#1,d3					; Plr_XOff_l * 0.5
-				;add.w	d3,d6					; Plr_XOff_l * 1.5
-				;asr.w	#1,d6					; Plr_XOff_l * 0.75
-				;move.w	d6,xoff34				; Plr_XOff_l * 3/4 ; written, never wread
-
-				;move.w	Plr_ZOff_l,d6
-				;move.w	d6,d3
-				;asr.w	#1,d3
-				;add.w	d3,d6
-				;asr.w	#1,d6
-				;move.w	d6,zoff34				; Plr_ZOff_l * 3/4
-
 				bsr		RotateLevelPts
 				bsr		RotateObjectPts
 				bsr		CalcPLR1InLine

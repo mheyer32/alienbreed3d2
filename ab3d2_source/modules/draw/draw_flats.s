@@ -1171,8 +1171,8 @@ df_do_floor:
 				cmp.w	d1,d2
 				ble.s	.df_no_draw_line		; rightside <= leftside?
 
-				move.w	d1,leftedge
-				move.w	d2,rightedge
+				move.w	d1,df_LeftEdge_w
+				move.w	d2,df_RightEdge_w
 				move.l	a6,a3
 				movem.l	d0/d7/a2/a4/a5/a6,-(a7)
 
@@ -1222,8 +1222,8 @@ df_do_floor_no_clip:
 				move.w	RightSideTable_vw-LeftSideTable_vw(a4),d2 ;offset from leftside table entry to right side table entry
 				addq	#1,d2					;
 				move.w	(a4),d1
-				move.w	d1,leftedge
-				move.w	d2,rightedge
+				move.w	d1,df_LeftEdge_w
+				move.w	d2,df_RightEdge_w
 				move.l	a6,a3
 				movem.l	d0/d7/a2/a4/a5/a6,-(a7)
 				move.l	 a2,d7
@@ -1284,8 +1284,8 @@ df_do_floor_gouraud:
 				cmp.w	d1,d2
 				ble		.df_no_draw_line_gouraud
 
-				move.w	d1,leftedge
-				move.w	d2,rightedge
+				move.w	d1,df_LeftEdge_w
+				move.w	d2,df_RightEdge_w
 				move.l	a2,d2
 				lsr.l	#4,d2
 				mulu.w	OneOverN_vw(pc,d0.w*2),d2	;
@@ -1385,8 +1385,8 @@ df_do_floor_no_clip_gouraud:
 				move.w	RightSideTable_vw-LeftSideTable_vw(a4),d2
 				addq	#1,d2
 				move.w	(a4),d1
-				move.w	d1,leftedge
-				move.w	d2,rightedge
+				move.w	d1,df_LeftEdge_w
+				move.w	d2,df_RightEdge_w
 				sub.w	d1,d2
 				move.l	a2,d6
 				asr.l	#4,d6
@@ -1470,8 +1470,8 @@ draw_DoDraw_b:
 
 tstwhich:				dc.w	0
 df_FloorTextureIndex_w:	dc.w	0
-leftedge:				dc.w	0
-rightedge:				dc.w	0
+df_LeftEdge_w:			dc.w	0
+df_RightEdge_w:			dc.w	0
 draw_Distance_l:		dc.l	0
 
 ; ********************************************************************************
@@ -1612,7 +1612,7 @@ df_scale_prog:
 				beq.s	.nob
 
 				moveq	#0,d6
-				move.w	leftedge(pc),d6			; left edge of clipped floor line in screenspace
+				move.w	df_LeftEdge_w(pc),d6			; left edge of clipped floor line in screenspace
 				beq.s	.nomultleftB
 
 				; if the clipped left edge of the floor line is > 0,
@@ -1637,12 +1637,9 @@ df_scale_prog:
 				move.l	a4,d1					; restore
 				move.l	a5,d2
 
-				move.w	leftedge(pc),d6
+				move.w	df_LeftEdge_w(pc),d6
 
 .nomultleftB:
-				;move.w	d4,df_StartSmoothX_w
-				;move.w	d5,df_StartSmoothZ_w ; written never read
-
 				asr.l	#8,d4
 				asl.l	#8,d5
 
@@ -1664,7 +1661,7 @@ df_scale_prog:
 
 .nob:			;		smallscreen				left edge insetting
 				moveq	#0,d6
-				move.w	leftedge(pc),d6
+				move.w	df_LeftEdge_w(pc),d6
 				beq.s	.df_no_mult_left		; skip if at left screen edge already
 
 				move.l	d1,a4					; save  width * cos * scale
@@ -1681,11 +1678,9 @@ df_scale_prog:
 				move.l	a4,d1					; restore
 				move.l	a5,d2					; restore
 
-				move.w	leftedge(pc),d6
+				move.w	df_LeftEdge_w(pc),d6
 
 .df_no_mult_left:		;		final					start coordinate in floor texture space
-				;move.w	d4,df_StartSmoothX_w
-				;move.w	d5,df_StartSmoothZ_w ; written never read
 				asr.l	#8,d4					;  s / 256
 				asl.l	#8,d5					;  t * 256
 				move.w	d4,d5					; move s into lower half of t
@@ -1712,12 +1707,11 @@ df_scale_prog:
 				and.b	#$fe,d6					; remove LSB in lower 8 bit, only draw even columns?
 				move.w	d6,a2
 				moveq	#0,d0
-				move.w	rightedge(pc),d3
+				move.w	df_RightEdge_w(pc),d3
 				lea		(a3,a2.w),a3
 				move.w	d3,d7
 				sub.w	a2,d7
 				asr.w	#1,d7
-				;move.w	df_StartSmoothX_w,d3
 
 				tst.b	draw_UseWater_b
 				bne		draw_WaterSurfaceDouble
@@ -1727,13 +1721,10 @@ df_scale_prog:
 .not_double_width:
 				move.w	d6,a2					; left start X
 				moveq	#0,d0
-				move.w	rightedge(pc),d3
+				move.w	df_RightEdge_w(pc),d3
 				lea		(a3,a2.w),a3			; start adress in screen
 				move.w	d3,d7
 				sub.w	a2,d7					; end X - start X : line width
-
-				;move.w	df_StartSmoothX_w,d3
-
 				tst.b	draw_UseWater_b
 				bne		draw_WaterSurface
 ; tst.b draw_UseGouraudFlats_b					; FIXME: this effectively disables bumpmapped floors...
@@ -2014,7 +2005,6 @@ draw_WaterSurface:
 .not_above:
 				move.l	d0,a6
 				move.l	draw_WaterFramePtr_l,a0
-				;move.w	df_StartSmoothX_w,d3
 				dbra	d7,.across_screen
 				rts
 
@@ -2097,7 +2087,6 @@ draw_WaterSurfaceDouble:
 				move.l	d0,a6
 				move.l	draw_WaterFramePtr_l,a0
 				add.l	d2,d2
-				;move.w	df_StartSmoothX_w,d3
 				dbra	d7,.across_screen
 				rts
 
@@ -2119,6 +2108,3 @@ draw_WaterSurfaceDouble:
 
 draw_UseWater_b:	dc.w	0
 					dc.w	0
-;df_StartSmoothX_w:	dc.w	0
-;					dc.w	0
-;df_StartSmoothZ_w:	dc.w	0
