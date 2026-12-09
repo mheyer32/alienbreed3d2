@@ -1640,8 +1640,8 @@ df_scale_prog:
 				move.w	leftedge(pc),d6
 
 .nomultleftB:
-				move.w	d4,startsmoothx
-				move.w	d5,startsmoothz
+				;move.w	d4,df_StartSmoothX_w
+				;move.w	d5,df_StartSmoothZ_w ; written never read
 
 				asr.l	#8,d4
 				asl.l	#8,d5
@@ -1684,8 +1684,8 @@ df_scale_prog:
 				move.w	leftedge(pc),d6
 
 .df_no_mult_left:		;		final					start coordinate in floor texture space
-				move.w	d4,startsmoothx
-				move.w	d5,startsmoothz
+				;move.w	d4,df_StartSmoothX_w
+				;move.w	d5,df_StartSmoothZ_w ; written never read
 				asr.l	#8,d4					;  s / 256
 				asl.l	#8,d5					;  t * 256
 				move.w	d4,d5					; move s into lower half of t
@@ -1717,7 +1717,7 @@ df_scale_prog:
 				move.w	d3,d7
 				sub.w	a2,d7
 				asr.w	#1,d7
-				move.w	startsmoothx,d3
+				;move.w	df_StartSmoothX_w,d3
 
 				tst.b	draw_UseWater_b
 				bne		draw_WaterSurfaceDouble
@@ -1732,7 +1732,7 @@ df_scale_prog:
 				move.w	d3,d7
 				sub.w	a2,d7					; end X - start X : line width
 
-				move.w	startsmoothx,d3
+				;move.w	df_StartSmoothX_w,d3
 
 				tst.b	draw_UseWater_b
 				bne		draw_WaterSurface
@@ -2014,7 +2014,7 @@ draw_WaterSurface:
 .not_above:
 				move.l	d0,a6
 				move.l	draw_WaterFramePtr_l,a0
-				move.w	startsmoothx,d3
+				;move.w	df_StartSmoothX_w,d3
 				dbra	d7,.across_screen
 				rts
 
@@ -2097,7 +2097,7 @@ draw_WaterSurfaceDouble:
 				move.l	d0,a6
 				move.l	draw_WaterFramePtr_l,a0
 				add.l	d2,d2
-				move.w	startsmoothx,d3
+				;move.w	df_StartSmoothX_w,d3
 				dbra	d7,.across_screen
 				rts
 
@@ -2117,9 +2117,8 @@ draw_WaterSurfaceDouble:
 				rts
 
 
-draw_UseWater_b:
-				dc.w	0
-				dc.w	0
-startsmoothx:	dc.w	0
-				dc.w	0
-startsmoothz:	dc.w	0
+draw_UseWater_b:	dc.w	0
+					dc.w	0
+df_StartSmoothX_w:	dc.w	0
+					dc.w	0
+df_StartSmoothZ_w:	dc.w	0
