@@ -40,7 +40,7 @@ The file is a raw binary with no specific header data.
 | 0x00014BBC | Player 1 Graphic ID | `uint16` | |
 | 0x00014BBE | Player 2 Graphic ID | `uint16` | |
 | 0x00014BC0 | Floor Data | `FloorDef[16]` | |
-| 0x00014C00 | Alien Shoot Defs | `ShootDef[20]` | |
+| 0x00014C00 | Alien Shoot Defs | `AlienShootDef[20]` | |
 | 0x00014CA0 | Ambient Sounds | `uint16[16]`| |
 | 0x00014CC0 | Level Music Paths | `char[16][64]` | |
 | 0x000150C0 | Echo Table | `uint8[60]` | |
@@ -205,8 +205,23 @@ struct ShootDef {
     uint16 BulletType;
     uint16 Delay;
     uint16 BulletCount;
-    uint16 SountEffect;
+    uint16 SoundEffect;
 };
 ```
 
 See: [defs/bullet.i](../defs/bullet.i)
+
+
+
+### AlienShootDef
+
+Defines the displacement from an alien's origin when spawning a projectile.
+
+```
+struct AlienShootDef {
+    int32 OffsetY;
+    int32 OffsetX;
+};
+```
+
+See: [defs/alien.i](../defs/bullet.i)

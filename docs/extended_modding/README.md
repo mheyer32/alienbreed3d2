@@ -6,6 +6,8 @@ The original game uses a runtime loaded database stored in the `includes/test.ln
 
 Rather than change the `test.lnk` format with all the potential backwards compatibility pitfalls that come with it, current engine iterations support the optional loading of additional files that define further modifications.
 
+See the [GameLink reference](../../ab3d2_source/docs/GameLink.md) for more information on the format of this file.
+
 ## TKGD Format
 
 In order to provide a forwards-compatible data representation, a chunk-based data format, inspired by IFF is used that allows new features to be added incrementally.
@@ -31,7 +33,7 @@ The binary format of the file is described [here](./binary/GameModification.md).
 
 When a level is played, the engine will attempt to load the following additional files from the level directory:
 
-### wall_\<N\>.256wad
+### wall_<N>.256wad
 
 If present, any files named `wall_<N>.256wad`, where N is a hexadecimal digit 0-f, in the level directory are loaded. These temporarily override the corresponding global wall texture (one of 16) defined in the original `test.lnk` file. This allows entirely custom wall textures to be used in levels, allowing for more specialised themes.
 
@@ -65,3 +67,7 @@ If present, the `level_mod.tkgd` file will be loaded. This includes:
 The `level_mod.tkgd` file is a created from a human-readable text file that is described [here](./source/LevelModification.md).
 
 The binary format of the file is described [here](./binary/LevelModification.md).
+
+## Tooling Reference Implementation
+
+An MVP reference implementation of the [ARSON](source/SourceFormat.md) to [TKGD](binary/DataFormat.md) binary conversion tools for the main game and level modification files is separately maintained [here](https://github.com/0xABADCAFE/tkgd-file-builder).
