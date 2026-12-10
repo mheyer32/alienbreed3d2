@@ -71,6 +71,9 @@ dev_FrameIndex_w:			ds.w	1	; frame number % DEV_GRAPH_BUFFER_SIZE
 ; Character buffer for printing
 dev_CharBuffer_vb:			dcb.b	64
 
+; Render buffer dump
+		DCLC	Dev_DumpRenderBuffer_b, dc.w, 0
+
 ;//////////////////////////////////////////////////////////////////////////////
 
 				section .text,code

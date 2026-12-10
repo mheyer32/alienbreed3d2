@@ -75,7 +75,7 @@ DEV_RESTORE		MACRO
 
 ; Macro for conditionally skipping code based on a devmode flag. Unfortunately there's no btst.l #<im>,<ea> for
 ; non data-register ea modes. So we calculate a byte offset as well as the bit position in that byte.
-DEV_CHECK_SET		MACRO
+DEV_CHECK_SET	MACRO
 				btst.b	#(DEV_\1)&7,Dev_DebugFlags_l+3-(DEV_\1>>3)
 				bne		\2
 				ENDM
