@@ -595,6 +595,11 @@ static void CopyFrameBuffer(UBYTE *dst, const UBYTE *src, WORD dstBytesPerRow, W
     }
 }
 
+#ifdef DEV
+void Vid_SaveRenderBuffer(void);
+extern UBYTE Dev_DumpRenderBuffer_b;
+#endif
+
 void Vid_Present()
 {
     BOOL vid_FullRes = ~(Vid_DoubleHeight_b | Vid_DoubleWidth_b);
@@ -712,6 +717,13 @@ void Vid_Present()
     if (Msg_Enabled()) {
         Msg_Tick();
     }
+#ifdef DEV
+    if (Dev_DumpRenderBuffer_b) {
+        Vid_SaveRenderBuffer();
+        Dev_DumpRenderBuffer_b = 0;
+    }
+
+#endif
 }
 
 #ifdef DEV
@@ -755,6 +767,37 @@ void C2P_DebugInit(void) {
                 C2P_AkikoMirror_b ? on : off
             );
         }
+    }
+}
+
+static int shotNumber = 0;
+
+char dumpFileName[32] = { 0 };
+
+void Vid_SaveRenderBuffer(void) {
+    UBYTE* rgbBuffer = (UBYTE*)AllocVec(SCREEN_WIDTH * SCREEN_HEIGHT * 3, MEMF_ANY);
+    if (rgbBuffer) {
+        snprintf(dumpFileName, sizeof(dumpFileName), "T:tkg_%04d.ppm", shotNumber++);
+        FILE* out = fopen(dumpFileName, "wb");
+
+        if (out) {
+            UBYTE const* src = (UBYTE const*)Vid_FastBufferPtr_l;
+            UBYTE*       dst = rgbBuffer;
+            int size = SCREEN_WIDTH * SCREEN_HEIGHT;
+            while (size--) {
+                UWORD pixel = (UWORD) *src++; // pixel value 0-255
+                pixel += (pixel << 1); // *3 to convert to index in draw_Palette_vw
+                *dst++ = (UBYTE)draw_Palette_vw[pixel++]; // R
+                *dst++ = (UBYTE)draw_Palette_vw[pixel++]; // G
+                *dst++ = (UBYTE)draw_Palette_vw[pixel]; // B
+            }
+            fprintf(out, "P6\n%d\n%d\n255\n", SCREEN_WIDTH, SCREEN_HEIGHT);
+            fwrite(rgbBuffer, 1, SCREEN_WIDTH * SCREEN_HEIGHT * 3, out);
+            fclose(out);
+            printf("Dumped render buffer to %s\n", dumpFileName);
+        }
+
+        FreeVec(rgbBuffer);
     }
 }
 #endif

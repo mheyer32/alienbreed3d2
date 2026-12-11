@@ -430,6 +430,13 @@ plr_KeyboardControl:
 .done_normal_keys:
 				IFD DEV
 
+				tst.b 			RAWKEY_DOT(a5)
+				beq.s 			.no_dump_buffer
+
+				sf 				RAWKEY_DOT(a5)
+				st				Dev_DumpRenderBuffer_b ; picked up by render loop
+.no_dump_buffer:
+
 .toggle_skip_sky_for_zone:
 				; X toggles the sky background visibility for this zone
 				tst.b			RAWKEY_X(a5)
